@@ -13,7 +13,7 @@ function LegalShell({ title, children }: { title: string; children: ReactNode })
   return (
     <div className="mx-auto max-w-2xl px-4 pt-4 pb-6">
       {me ? <BackLink to="/more" /> : <Wordmark size={20} />}
-      <h1 className="mt-4 text-[28px] font-bold leading-tight">{title}</h1>
+      <h1 className="font-display mt-4 text-[30px] leading-tight font-semibold">{title}</h1>
       <p className="mb-6 text-sm text-muted">{UPDATED[lang]}</p>
       <div className="flex flex-col gap-5 text-[15px] leading-relaxed [&_h2]:mb-1 [&_h2]:text-[17px] [&_h2]:font-semibold [&_li]:ms-5 [&_li]:list-disc [&_a]:text-pine [&_a]:underline">{children}</div>
       <Footer />
@@ -25,7 +25,7 @@ export function Privacy() {
   const { lang } = useI18n()
   return lang === 'he' ? (
     <LegalShell title="מדיניות פרטיות">
-      <p>גג (Roof) היא אפליקציה לניהול משק בית משותף. הדף הזה מסביר איזה מידע נאסף, למה, ומה אפשר לעשות איתו.</p>
+      <p>Roof היא אפליקציה לניהול משק בית משותף. הדף הזה מסביר איזה מידע נאסף, למה, ומה אפשר לעשות איתו.</p>
       <section>
         <h2>מה נשמר</h2>
         <ul>
@@ -43,11 +43,11 @@ export function Privacy() {
       <section>
         <h2>שימוש במידע מ-Google</h2>
         <p>
-          השימוש של גג במידע שמתקבל מ-Google API ובהעברתו לכל אפליקציה אחרת עומד ב-
+          השימוש של Roof במידע שמתקבל מ-Google API ובהעברתו לכל אפליקציה אחרת עומד ב-
           <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">
             Google API Services User Data Policy
           </a>
-          , כולל דרישות ה-Limited Use. המידע משמש רק כדי להציג לכם ולבני הבית את החשבונות והאירועים שלכם באפליקציה. הגישה היא לקריאה בלבד: גג לא שולח מיילים ולא משנה אירועים. בני אדם לא קוראים את המידע, ואין בו שימוש לאימון מודלים.
+          , כולל דרישות ה-Limited Use. המידע משמש רק כדי להציג לכם ולבני הבית את החשבונות והאירועים שלכם באפליקציה. הגישה היא לקריאה בלבד: Roof לא שולח מיילים ולא משנה אירועים. בני אדם לא קוראים את המידע, ואין בו שימוש לאימון מודלים.
         </p>
       </section>
       <section>
@@ -142,22 +142,22 @@ export function Terms() {
   const { lang } = useI18n()
   return lang === 'he' ? (
     <LegalShell title="תנאי שימוש">
-      <p>השימוש בגג חינמי ונועד לניהול משק בית פרטי.</p>
+      <p>השימוש ב-Roof חינמי ונועד לניהול משק בית פרטי.</p>
       <section>
-        <h2>מה גג עושה ומה לא</h2>
-        <p>גג מרכז מידע ומציג תובנות. הוא לא ייעוץ פיננסי, לא משלם חשבונות ולא מחליף את החשבון המקורי מהספק. סכומים ותאריכים שנמשכים מהמייל יכולים לפעמים להיות שגויים, אז כדאי לבדוק מול החשבון עצמו לפני תשלום.</p>
+        <h2>מה Roof עושה ומה לא</h2>
+        <p>Roof מרכז מידע ומציג תובנות. הוא לא ייעוץ פיננסי, לא משלם חשבונות ולא מחליף את החשבון המקורי מהספק. סכומים ותאריכים שנמשכים מהמייל יכולים לפעמים להיות שגויים, אז כדאי לבדוק מול החשבון עצמו לפני תשלום.</p>
       </section>
       <section>
         <h2>האחריות שלכם</h2>
         <ul>
           <li>מזמינים למשק הבית רק אנשים שגרים איתכם ושאתם רוצים שיראו את המידע.</li>
           <li>שומרים על הגישה לחשבון Google שלכם.</li>
-          <li>לא משתמשים בגג לשום דבר בלתי חוקי או כדי לגשת למידע של אחרים.</li>
+          <li>לא משתמשים ב-Roof לשום דבר בלתי חוקי או כדי לגשת למידע של אחרים.</li>
         </ul>
       </section>
       <section>
         <h2>זמינות</h2>
-        <p>גג ניתן כמו שהוא (as is), בלי התחייבות לזמינות רציפה. השירות יכול להשתנות או להיסגר. אם הוא ייסגר, תקבלו הודעה מראש כדי שתוכלו לשמור את מה שחשוב לכם.</p>
+        <p>Roof ניתן כמו שהוא (as is), בלי התחייבות לזמינות רציפה. השירות יכול להשתנות או להיסגר. אם הוא ייסגר, תקבלו הודעה מראש כדי שתוכלו לשמור את מה שחשוב לכם.</p>
       </section>
       <section>
         <h2>קוד</h2>

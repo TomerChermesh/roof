@@ -98,44 +98,40 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-2 pt-1">
-        <h1 className="truncate text-[20px] font-semibold">
+      <section className="rounded-[26px] bg-pine px-5 pt-4 pb-2 text-on-pine">
+        <p className="text-sm opacity-80">
           {t(greetingKey())}
-          {firstName && `, ${firstName}`}
-        </h1>
-        <span className="shrink-0 text-sm text-muted">{monthLabel(data.month, lang)}</span>
-      </div>
+          {firstName && `, ${firstName}`} · {monthLabel(data.month, lang)}
+        </p>
+        <button type="button" onClick={() => navigate('/money/bills?filter=open')} className="mt-3 block w-full text-start">
+          <span className="block text-sm opacity-80">{t('dash.openBills')}</span>
+          <Amount whole value={m.openTotal} className="block text-[46px] leading-[52px] font-semibold" />
+          <span className="mt-0.5 block text-sm">
+            {m.overdueCount > 0 ? <span className="font-semibold text-apricot-tint">{t('dash.overdue', { count: m.overdueCount })}</span> : m.openCount === 0 ? t('insight.allPaid') : t('dash.openCount', { count: m.openCount })}
+          </span>
+        </button>
+        <div className="mt-4 grid grid-cols-4 border-t border-on-pine/20">
+          {[
+            { label: t('dash.spent'), value: m.monthSpent, to: '/money/bills' },
+            { label: t('dash.expected'), value: m.monthExpected, to: '/money/fixed' },
+            { label: t('dash.income'), value: m.monthIncome, to: '/money/income' },
+            { label: t('dash.balanceShort'), value: m.monthBalance, to: '/money/stats' },
+          ].map((s, i) => (
+            <Link key={s.label} to={s.to} className={cn('flex min-h-[60px] flex-col justify-center gap-0.5 py-2 text-center', i > 0 && 'border-s border-on-pine/20')}>
+              <span className="truncate text-[11px] opacity-75">{s.label}</span>
+              <Amount whole value={s.value} className="text-[15px] font-medium" />
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {!connected && (
-        <a href="/api/auth/connect?what=gmail,calendar" className="flex min-h-12 items-center gap-3 rounded-[14px] bg-apricot-tint px-3.5 text-sm">
+        <a href="/api/auth/connect?what=gmail,calendar" className="flex min-h-12 items-center gap-3 rounded-[18px] bg-apricot-tint px-4 text-sm">
           <TbMail size={22} className="shrink-0 text-apricot-ink" aria-hidden="true" />
           <span className="flex-1 leading-snug">{t('dash.connect')}</span>
           <span className="font-semibold text-pine">{t('dash.connectCta')}</span>
         </a>
       )}
-
-      <Card as="div" className="p-0">
-        <button type="button" onClick={() => navigate('/money/bills?filter=open')} className="flex w-full items-center justify-between gap-3 px-4 pt-3.5 pb-2 text-start">
-          <div>
-            <p className="text-xs text-muted">{t('dash.openBills')}</p>
-            <Amount whole value={m.openTotal} className="text-[30px] leading-9 font-semibold" />
-          </div>
-          {m.overdueCount > 0 ? <StatusPill tone="danger">{t('dash.overdue', { count: m.overdueCount })}</StatusPill> : m.openCount === 0 ? <StatusPill tone="success">{t('bills.status.paid')} ✓</StatusPill> : null}
-        </button>
-        <div className="grid grid-cols-4 border-t border-line">
-          {[
-            { label: t('dash.spent'), value: m.monthSpent, to: '/money/bills' },
-            { label: t('dash.expected'), value: m.monthExpected, to: '/money/fixed' },
-            { label: t('dash.income'), value: m.monthIncome, to: '/money/income' },
-            { label: t('dash.balanceShort'), value: m.monthBalance, to: '/money/stats', tone: m.monthBalance < 0 ? 'text-danger' : m.monthIncome > 0 ? 'text-success' : '' },
-          ].map((s, i) => (
-            <Link key={s.label} to={s.to} className={cn('flex min-h-14 flex-col justify-center gap-0.5 px-1 py-2 text-center', i > 0 && 'border-s border-line')}>
-              <span className="truncate text-[11px] text-muted">{s.label}</span>
-              <Amount whole value={s.value} className={cn('text-[13px] font-semibold', s.tone)} />
-            </Link>
-          ))}
-        </div>
-      </Card>
 
       {cards.length > 0 && (
         <section aria-label={t('dash.insights')}>
@@ -179,7 +175,7 @@ export function Dashboard() {
                             {shortDate(d.dueDate, lang, t)}
                           </p>
                         </div>
-                        {d.amount !== null && <Amount whole value={d.amount} className="text-[15px] font-semibold" />}
+                        {d.amount ? <Amount whole value={d.amount} className="text-[16px] font-semibold" /> : <span className="text-xs text-muted">{t('bills.amountPending')}</span>}
                       </Link>
                     </SwipeRow>
                   </li>

@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, Link } from 'react-router'
-import { TbCalendar, TbChecklist, TbDots, TbHome, TbPlus, TbRefresh, TbWallet } from 'react-icons/tb'
+import { TbPlus, TbRefresh } from 'react-icons/tb'
 import { cn } from '../lib/cn'
 import { useI18n } from '../lib/i18n'
 import { useMe } from '../lib/me'
+import { usePendingAmounts } from '../lib/pendingAmounts'
 import { useSync } from '../lib/sync'
 import { AddSheet } from './AddSheet'
+import { CalendarIcon, HomeIcon, MoneyIcon, MoreIcon, TasksIcon } from './NavIcons'
 import { PullToRefresh } from './PullToRefresh'
 import { RoofGlyph } from './Logo'
 import { Avatar } from './ui'
@@ -25,14 +27,15 @@ export function Layout() {
   const [adding, setAdding] = useState(false)
   const { running, last, syncNow } = useSync(Boolean(me?.household))
   const lastAt = last?.lastSyncAt ?? me?.household?.lastSyncAt ?? null
+  usePendingAmounts(`${Boolean(me?.household)}-${last?.lastSyncAt ?? ''}-${running}`)
   const self = me?.members.find((m) => m.id === me.user.id)
 
   const tabs = [
-    { to: '/', label: t('nav.home'), icon: TbHome, end: true },
-    { to: '/money', label: t('nav.money'), icon: TbWallet },
-    { to: '/tasks', label: t('nav.tasks'), icon: TbChecklist },
-    { to: '/calendar', label: t('nav.calendar'), icon: TbCalendar },
-    { to: '/more', label: t('nav.more'), icon: TbDots },
+    { to: '/', label: t('nav.home'), icon: HomeIcon, end: true },
+    { to: '/money', label: t('nav.money'), icon: MoneyIcon },
+    { to: '/tasks', label: t('nav.tasks'), icon: TasksIcon },
+    { to: '/calendar', label: t('nav.calendar'), icon: CalendarIcon },
+    { to: '/more', label: t('nav.more'), icon: MoreIcon },
   ]
   const showFab = !loc.pathname.startsWith('/more')
 
@@ -43,9 +46,13 @@ export function Layout() {
           <RoofGlyph size={36} />
         </Link>
         {tabs.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[12px] px-3 font-medium', isActive ? 'bg-pine-tint text-pine' : 'text-muted')}>
-            <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
-            {label}
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[12px] px-3 font-medium', isActive ? 'text-pine' : 'text-muted')}>
+            {({ isActive }) => (
+              <>
+                <Icon active={isActive} />
+                {label}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -56,7 +63,7 @@ export function Layout() {
             <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden">
               <RoofGlyph size={28} />
             </Link>
-            <span className="min-w-0 flex-1 truncate font-semibold">{me?.household?.name}</span>
+            <span className="font-display min-w-0 flex-1 truncate text-[17px] font-medium">{me?.household?.name}</span>
             <button
               type="button"
               onClick={() => void syncNow()}
@@ -91,16 +98,14 @@ export function Layout() {
         </button>
       )}
 
-      <nav aria-label={t('nav.home')} className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-raised/95 backdrop-blur md:hidden">
+      <nav aria-label={t('nav.home')} className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur md:hidden">
         <ul className="mx-auto flex max-w-lg">
           {tabs.map(({ to, label, icon: Icon, end }) => (
             <li key={to} className="flex-1">
-              <NavLink to={to} end={end} className={({ isActive }) => cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', isActive ? 'text-pine' : 'text-muted')}>
+              <NavLink to={to} end={end} className={({ isActive }) => cn('flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11px]', isActive ? 'font-semibold text-pine' : 'font-medium text-muted')}>
                 {({ isActive }) => (
                   <>
-                    <span className={cn('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-pine-tint')}>
-                      <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
+                    <Icon active={isActive} />
                     {label}
                   </>
                 )}

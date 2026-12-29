@@ -21,6 +21,8 @@ export const toBill = (r: Row): Bill => ({
   sourceRef: r.source_ref,
   fixedExpenseId: r.fixed_expense_id,
   note: r.note,
+  amountStatus: r.amount_status ?? 'ok',
+  hasPdf: Boolean(r.attachment_id),
 })
 
 export const MONTHS_PER: Record<Frequency, number> = { monthly: 1, bimonthly: 2, yearly: 12 }
@@ -94,6 +96,6 @@ export const toReminder = (r: Row): Reminder => ({
 /** SQL for fixed expenses with the average of their last three ILS bills. */
 export const FIXED_WITH_AVG = `
   SELECT f.*,
-    (SELECT AVG(amount) FROM (SELECT amount FROM bills b WHERE b.fixed_expense_id = f.id AND b.currency = 'ILS' ORDER BY issue_date DESC LIMIT 3)) AS avg_amount,
+    (SELECT AVG(amount) FROM (SELECT amount FROM bills b WHERE b.fixed_expense_id = f.id AND b.currency = 'ILS' AND b.amount > 0 ORDER BY issue_date DESC LIMIT 3)) AS avg_amount,
     (SELECT MAX(issue_date) FROM bills b WHERE b.fixed_expense_id = f.id) AS last_bill
   FROM fixed_expenses f WHERE f.household_id = ?`

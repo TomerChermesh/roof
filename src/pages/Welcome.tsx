@@ -33,7 +33,7 @@ export function Welcome() {
     <div className="pt-safe mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-8">
       <RoofGlyph size={56} />
       <div>
-        <h1 className="text-[28px] font-bold leading-tight">{t('welcome.title')}</h1>
+        <h1 className="font-display text-[30px] leading-tight font-semibold">{t('welcome.title')}</h1>
         <p className="mt-2 text-[16px] leading-relaxed text-muted">{t('welcome.lead')}</p>
       </div>
       {error && (

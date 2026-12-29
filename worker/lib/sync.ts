@@ -8,7 +8,7 @@ import type { SyncResult } from '../../shared/types'
 import type { Env } from '../env'
 import { newId } from './crypto'
 import { accessTokenFor, calendarEvents, GoogleAuthError, gmailGet, gmailSearch, messageParts, SCOPES } from './google'
-import { gmailQuery, htmlToText, parseEmail, type ParsedBill } from './receipts'
+import { gmailQuery, htmlToText, parseEmail, type ParsedBill } from '../../shared/receipts'
 
 const MAX_MESSAGES_PER_RUN = 30
 
@@ -40,14 +40,30 @@ export async function linkFixedExpense(env: Env, householdId: string, bill: Pick
   return id
 }
 
-async function syncGmail(env: Env, token: string, userId: string, householdId: string, prefs: Prefs, tz: string): Promise<number> {
+/**
+ * A paid receipt for a bill already on file settles that bill instead of adding a second one.
+ * Returns true when it did.
+ */
+export async function settleMatchingBill(env: Env, householdId: string, bill: { category: string; amount: number; issueDate: string }): Promise<boolean> {
+  const match = await env.DB.prepare(
+    `SELECT id FROM bills WHERE household_id = ? AND category = ? AND amount = ? AND status IN ('open','autopay')
+     AND issue_date >= date(?, '-120 days') ORDER BY issue_date DESC LIMIT 1`,
+  )
+    .bind(householdId, bill.category, bill.amount, bill.issueDate)
+    .first<{ id: string }>()
+  if (!match) return false
+  await env.DB.prepare(`UPDATE bills SET status = 'paid', paid_at = ?, updated_at = datetime('now') WHERE id = ?`).bind(bill.issueDate, match.id).run()
+  return true
+}
+
+async function syncGmail(env: Env, token: string, userId: string, householdId: string, prefs: Prefs, tz: string): Promise<{ added: number; remaining: number }> {
   const rules = (await env.DB.prepare('SELECT match, category FROM sender_rules WHERE household_id = ?').bind(householdId).all<{ match: string; category: Category }>()).results
   const today = todayIn(tz)
   const since = prefs.last_gmail_sync_at
     ? Math.max(3, Math.ceil((Date.now() - Date.parse(prefs.last_gmail_sync_at + 'Z')) / 86400000) + 2)
     : 180
-  const ids = await gmailSearch(token, gmailQuery(Math.min(since, 365), rules), 100)
-  if (ids.length === 0) return 0
+  const ids = await gmailSearch(token, gmailQuery(Math.min(since, 365), rules), 200)
+  if (ids.length === 0) return { added: 0, remaining: 0 }
 
   const seen = new Set<string>()
   for (let i = 0; i < ids.length; i += 90) {
@@ -57,7 +73,8 @@ async function syncGmail(env: Env, token: string, userId: string, householdId: s
       .all<{ message_id: string }>()
     rows.results.forEach((r) => seen.add(r.message_id))
   }
-  const fresh = ids.filter((id) => !seen.has(id)).slice(0, MAX_MESSAGES_PER_RUN)
+  const unseen = ids.filter((id) => !seen.has(id))
+  const fresh = unseen.slice(0, MAX_MESSAGES_PER_RUN)
 
   let added = 0
   for (const id of fresh) {
@@ -65,24 +82,28 @@ async function syncGmail(env: Env, token: string, userId: string, householdId: s
     const parts = messageParts(msg)
     const date = todayIn(tz, new Date(Number(msg.internalDate)))
     const text = parts.plain.trim() ? parts.plain : htmlToText(parts.html)
-    const bill = parseEmail({ from: parts.from, subject: parts.subject, text, date: date > today ? today : date }, rules)
+    const bill = parseEmail({ from: parts.from, subject: parts.subject, text, date: date > today ? today : date }, rules, { hasPdf: Boolean(parts.pdfId) })
     const stmts = [env.DB.prepare('INSERT OR IGNORE INTO gmail_seen (household_id, message_id) VALUES (?, ?)').bind(householdId, id)]
-    if (bill) {
-      const fixedId = await linkFixedExpense(env, householdId, bill)
+    const settled = bill && bill.amount !== null && bill.status === 'paid' && (await settleMatchingBill(env, householdId, { category: bill.category, amount: bill.amount, issueDate: bill.issueDate }))
+    if (bill && !settled) {
+      // With no amount in the email, the app reads it from the PDF the next time it opens
+      const pending = bill.amount === null
+      const fixedId = pending ? null : await linkFixedExpense(env, householdId, { ...bill, amount: bill.amount as number })
       stmts.push(
         env.DB.prepare(
-          `INSERT OR IGNORE INTO bills (id, household_id, category, provider, title, amount, currency, issue_date, due_date, period_start, period_end, status, paid_at, source, source_ref, source_user_id, fixed_expense_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'gmail', ?, ?, ?)`,
+          `INSERT OR IGNORE INTO bills (id, household_id, category, provider, title, amount, currency, issue_date, due_date, period_start, period_end, status, paid_at, source, source_ref, source_user_id, fixed_expense_id, amount_status, attachment_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'gmail', ?, ?, ?, ?, ?)`,
         ).bind(
-          newId(), householdId, bill.category, bill.provider, bill.title, bill.amount, bill.currency, bill.issueDate, bill.dueDate,
+          newId(), householdId, bill.category, bill.provider, bill.title, bill.amount ?? 0, bill.currency, bill.issueDate, bill.dueDate,
           bill.periodStart, bill.periodEnd, bill.status, bill.status === 'paid' ? bill.issueDate : null, `gmail:${id}`, userId, fixedId,
+          pending ? 'pending' : 'ok', parts.pdfId,
         ),
       )
       added++
     }
     await env.DB.batch(stmts)
   }
-  return added
+  return { added, remaining: unseen.length - fresh.length }
 }
 
 async function syncCalendar(env: Env, token: string, userId: string, householdId: string, prefs: Prefs): Promise<number> {
@@ -134,10 +155,10 @@ async function syncCalendar(env: Env, token: string, userId: string, householdId
   return keep.size
 }
 
-export async function syncUser(env: Env, userId: string, householdId: string, reason: string): Promise<SyncResult> {
+export async function syncUser(env: Env, userId: string, householdId: string, reason: string, opts: { calendar?: boolean } = {}): Promise<SyncResult & { remaining?: number }> {
   const prefs = await env.DB.prepare('SELECT * FROM user_prefs WHERE user_id = ?').bind(userId).first<Prefs>()
   const household = await env.DB.prepare('SELECT timezone FROM households WHERE id = ?').bind(householdId).first<{ timezone: string }>()
-  const result: SyncResult = { ok: true, billsAdded: 0, eventsSynced: 0, errors: [], lastSyncAt: null }
+  const result: SyncResult & { remaining?: number } = { ok: true, billsAdded: 0, eventsSynced: 0, errors: [], lastSyncAt: null }
   if (!prefs || !household || (!prefs.gmail_enabled && !prefs.calendar_enabled)) return { ...result, skipped: true }
 
   const runId = newId()
@@ -146,10 +167,12 @@ export async function syncUser(env: Env, userId: string, householdId: string, re
   try {
     const { token, scopes } = await accessTokenFor(env, userId)
     if (prefs.gmail_enabled && scopes.includes(SCOPES.gmail)) {
-      result.billsAdded = await syncGmail(env, token, userId, householdId, prefs, household.timezone)
+      const g = await syncGmail(env, token, userId, householdId, prefs, household.timezone)
+      result.billsAdded = g.added
+      result.remaining = g.remaining
       await env.DB.prepare(`UPDATE user_prefs SET last_gmail_sync_at = datetime('now') WHERE user_id = ?`).bind(userId).run()
     }
-    if (prefs.calendar_enabled && scopes.includes(SCOPES.calendar)) {
+    if (opts.calendar !== false && prefs.calendar_enabled && scopes.includes(SCOPES.calendar)) {
       result.eventsSynced = await syncCalendar(env, token, userId, householdId, prefs)
       await env.DB.prepare(`UPDATE user_prefs SET last_calendar_sync_at = datetime('now') WHERE user_id = ?`).bind(userId).run()
     }
@@ -170,7 +193,6 @@ export async function syncUser(env: Env, userId: string, householdId: string, re
 /** Syncs every member of a household, each in its own invocation through the SELF binding. */
 export async function syncHousehold(env: Env, householdId: string, reason: string): Promise<SyncResult> {
   const members = await env.DB.prepare('SELECT user_id FROM members WHERE household_id = ?').bind(householdId).all<{ user_id: string }>()
-  await env.DB.prepare(`UPDATE households SET last_sync_at = datetime('now') WHERE id = ?`).bind(householdId).run()
   const results = await Promise.all(
     members.results.map(async (m) => {
       try {
@@ -186,6 +208,8 @@ export async function syncHousehold(env: Env, householdId: string, reason: strin
     }),
   )
   await advanceDueDates(env, householdId)
+  // Only a sync that actually ran counts, so connecting Google later still syncs right away
+  if (results.some((r) => !r.skipped)) await env.DB.prepare(`UPDATE households SET last_sync_at = datetime('now') WHERE id = ?`).bind(householdId).run()
   const row = await env.DB.prepare('SELECT last_sync_at FROM households WHERE id = ?').bind(householdId).first<{ last_sync_at: string }>()
   return {
     ok: results.every((r) => r.ok),

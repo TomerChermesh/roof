@@ -17,7 +17,7 @@ export function Wordmark({ size = 22 }: { size?: number }) {
   return (
     <span className="inline-flex items-center gap-2" aria-label="Roof">
       <RoofGlyph size={size * 1.25} />
-      <span className="font-semibold tracking-tight" style={{ fontSize: size }}>
+      <span className="font-display font-semibold" style={{ fontSize: size }}>
         Roof
       </span>
     </span>

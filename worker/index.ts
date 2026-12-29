@@ -18,7 +18,12 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 app.use('/api/*', async (c, next) => {
   await next()
-  for (const [k, v] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(k, v)
+  const pdf = c.res.headers.get('content-type') === 'application/pdf'
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    // The browser's PDF viewer can't open a document served under default-src 'none'
+    if (pdf && k === 'Content-Security-Policy') continue
+    c.res.headers.set(k, v)
+  }
 })
 
 app.route('/api/auth', auth)

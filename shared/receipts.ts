@@ -1,8 +1,8 @@
 // Turns an email (sender, subject, text) into a bill, or null when it isn't one.
 // Pure functions, so they're easy to test without Gmail.
 
-import { BILL_SUBJECT_WORDS, PROVIDERS, type Category, type Provider } from '../../shared/categories'
-import type { BillStatus } from '../../shared/types'
+import { BILL_SUBJECT_WORDS, PROVIDERS, type Category, type Provider } from './categories'
+import type { BillStatus } from './types'
 
 export interface EmailInput {
   from: string
@@ -22,7 +22,8 @@ export interface ParsedBill {
   provider: string
   providerId: string | null
   title: string
-  amount: number // agorot
+  /** Agorot, or null when the amount is only in an attached PDF */
+  amount: number | null
   currency: 'ILS' | 'USD' | 'EUR'
   issueDate: string
   dueDate: string | null
@@ -49,8 +50,8 @@ const AMOUNT_LABELS = [
   `amount\\s*(?:due|charged|paid)?`,
 ]
 
-const PAID_WORDS = /(קבלה|התשלום\s*(?:התקבל|בוצע|נקלט)|תודה\s*על\s*(?:ה)?תשלום|חויב(?:ה|ו)?\s*בהצלחה|אישור\s*תשלום|receipt|payment\s*(?:received|confirmation|successful)|you(?:'ve| have)\s*been\s*charged|thanks\s*for\s*your\s*(?:payment|purchase))/i
-const AUTOPAY_WORDS = /(הוראת\s*קבע|יחויב\s*(?:ב)?כרטיס|ייגבה\s*(?:ב)?הוראת|חיוב\s*אוטומטי|will\s*be\s*charged\s*automatically|auto-?pay)/i
+const PAID_WORDS = /(קבלה|התשלום\s*(?:התקבל|בוצע|נקלט)|תודה\s*על\s*(?:ה)?תשלום|חויב(?:ה|ו)?\s*בהצלחה|אישור\s*תשלום|פרטי\s*התשלום\s*שבצעת|receipt|payment\s*(?:received|confirmation|successful)|you(?:'ve| have)\s*been\s*charged|thanks\s*for\s*your\s*(?:payment|purchase))/i
+const AUTOPAY_WORDS = /(הוראת\s*קבע\s*(?:פעילה|בתוקף)|ייגבה\s*(?:ב)?הוראת\s*קבע|יחויב\s*(?:ב)?כרטיס|יבוצע\s*באמצעות\s*חיוב\s*כרטיס|חיוב\s*אוטומטי|will\s*be\s*charged\s*automatically|auto-?pay)/i
 const DUE_LABEL = /(?:לתשלום\s*עד|יש\s*לשלם\s*עד|מועד\s*(?:ה)?תשלום(?:\s*(?:ה)?אחרון)?|תאריך\s*(?:ה)?תשלום|תאריך\s*(?:ה)?חיוב|יחויב\s*ב(?:תאריך)?|due\s*(?:date|by|on)?|pay\s*by)\s*[:\-–]?\s*/i
 const DATE = String.raw`(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})`
 const PERIOD = new RegExp(String.raw`(?:תקופת\s*(?:ה)?חשבון|לתקופה|תקופה|עבור\s*התקופה|for\s*the\s*period|billing\s*period)\s*[:\-–]?\s*(?:מ-?|from\s*)?` + DATE + String.raw`\s*(?:-|–|עד|to)\s*` + DATE, 'i')
@@ -86,7 +87,9 @@ export function findProvider(from: string, subject: string): Provider | null {
   const byDomain = PROVIDERS.find((p) => p.domains.some((d) => domain === d || domain.endsWith('.' + d)))
   if (byDomain) return byDomain
   const hay = `${name} ${subject}`
-  return PROVIDERS.find((p) => p.keywords.some((k) => hay.includes(k))) ?? null
+  // Only Hebrew or multi-word names: a lone "Apple" or "HOT" in a newsletter isn't a bill
+  const strong = (k: string) => /[\u0590-\u05FF]/.test(k) || k.includes(' ')
+  return PROVIDERS.find((p) => p.keywords.some((k) => strong(k) && hay.includes(k))) ?? null
 }
 
 function toAgorot(raw: string): number {
@@ -112,6 +115,15 @@ export function extractAmount(text: string): { amount: number; currency: ParsedB
       const cur = (m[1] ?? m[3] ?? '').toUpperCase()
       const currency = cur === '$' || cur === 'USD' ? 'USD' : cur === '€' || cur === 'EUR' ? 'EUR' : 'ILS'
       return { amount, currency }
+    }
+  }
+  // Right-to-left documents often put the number before its label: "431.99 סה"כ לתשלום"
+  for (const label of AMOUNT_LABELS.slice(0, 6)) {
+    const re = new RegExp(`${NUM}\\s*(?:${ILS})?\\s*[{}|)(]*\\s*${label}`, 'i')
+    const m = flat.match(re)
+    if (m) {
+      const amount = toAgorot(m[1])
+      if (amount > 0 && amount <= 100_000_00) return { amount, currency: 'ILS' }
     }
   }
   const shekel = flat.match(new RegExp(`${ILS}\\s*${NUM}|${NUM}\\s*${ILS}`, 'i'))
@@ -158,18 +170,25 @@ function categoryForAmbiguous(provider: Provider, subject: string, text: string)
   return provider.category
 }
 
-export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = []): ParsedBill | null {
+/**
+ * Household bills only: the sender must be a known provider (electricity, water, arnona, gas,
+ * internet, phones, cloud) or match one of the household's sender rules. Food orders, parking
+ * and online shopping are left out on purpose.
+ * With hasPdf, a bill whose amount isn't in the email body is still returned, with amount null,
+ * so the app can read the amount from the attached PDF.
+ */
+export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = [], opts: { hasPdf?: boolean } = {}): ParsedBill | null {
   const text = email.text
   const provider = findProvider(email.from, email.subject)
   const rule = rules.find((r) => {
     const m = r.match.toLowerCase().trim()
     return m.length > 1 && (email.from.toLowerCase().includes(m) || email.subject.toLowerCase().includes(m))
   })
-  if (!provider && !rule && !BILL_SUBJECT_WORDS.some((w) => email.subject.toLowerCase().includes(w.toLowerCase()))) return null
+  if (!provider && !rule) return null
   if (!rule && !looksLikeBill(email.subject, text, provider)) return null
 
   const money = extractAmount(`${email.subject}\n${text}`)
-  if (!money) return null
+  if (!money && !opts.hasPdf) return null
 
   const dueDate = extractDueDate(text)
   const period = extractPeriod(text)
@@ -181,16 +200,26 @@ export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = []): Pa
   // Subscriptions bill the card on file: a receipt with no due date is already paid
   else if (!dueDate && provider?.category === 'cloud') status = 'paid'
 
-  const category = rule?.category ?? (provider ? categoryForAmbiguous(provider, email.subject, text) : 'other')
-  const providerName = provider?.he ?? (senderParts(email.from).name || senderParts(email.from).domain || 'לא ידוע')
+  let category = rule?.category ?? (provider ? categoryForAmbiguous(provider, email.subject, text) : 'other')
+  let providerName = provider?.he ?? (senderParts(email.from).name || senderParts(email.from).domain || 'לא ידוע')
+  if (provider?.id === 'paybill') {
+    // "שולם לרשות: עיריית הוד השרון · סוג תשלום: מים"
+    const authority = text.match(/שולם\s*לרשות\s*:?\s*([^\n\t|]{3,40})/)?.[1]?.trim()
+    const kind = text.match(/סוג\s*תשלום\s*:?\s*([^\n\t|]{2,30})/)?.[1] ?? ''
+    if (authority) providerName = authority
+    if (/מים|ביוב/.test(kind)) category = 'water'
+  } else if (provider?.category === 'arnona') {
+    const city = `${senderParts(email.from).name} ${email.subject}`.match(/(עיריית|מועצה\s*(?:מקומית|אזורית))\s+[^\s|,]+(?:\s+[^\s|,]+)?/)?.[0]
+    if (city) providerName = city.trim()
+  }
 
   return {
     category,
     provider: providerName,
     providerId: provider?.id ?? null,
     title: email.subject.slice(0, 140),
-    amount: money.amount,
-    currency: money.currency,
+    amount: money?.amount ?? null,
+    currency: money?.currency ?? 'ILS',
     issueDate: email.date,
     dueDate,
     periodStart: period?.start ?? null,
@@ -203,7 +232,7 @@ export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = []): Pa
 export function gmailQuery(sinceDays: number, rules: SenderRuleInput[] = []): string {
   const domains = [...new Set(PROVIDERS.flatMap((p) => p.domains))]
   const fromPart = domains.map((d) => `from:${d}`).join(' OR ')
-  const words = BILL_SUBJECT_WORDS.map((w) => (w.includes(' ') ? `"${w}"` : w)).join(' OR ')
+  const words = [...new Set(PROVIDERS.flatMap((p) => p.keywords).filter((k) => k.length > 2 && (/[\u0590-\u05FF]/.test(k) || k.includes(' '))))].map((w) => (w.includes(' ') ? `"${w}"` : w)).join(' OR ')
   const ruleParts = rules
     .map((r) => r.match.trim())
     .filter((m) => m.length > 1)

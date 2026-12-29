@@ -48,8 +48,19 @@ publicApi.post('/feedback', async (c) => {
 publicApi.post('/internal/sync-user', async (c) => {
   const secret = c.req.header('x-internal-secret') ?? ''
   if (!c.env.INTERNAL_SECRET || !safeEqual(secret, c.env.INTERNAL_SECRET)) return c.json({ error: 'forbidden' }, 403)
-  const { userId, householdId, reason } = (await c.req.json()) as { userId: string; householdId: string; reason: string }
+  const { userId, householdId, reason, depth = 0 } = (await c.req.json()) as { userId: string; householdId: string; reason: string; depth?: number }
   const member = await c.env.DB.prepare('SELECT 1 FROM members WHERE user_id = ? AND household_id = ?').bind(userId, householdId).first()
   if (!member) return c.json({ error: 'not_member' }, 404)
-  return c.json(await syncUser(c.env, userId, householdId, reason))
+  const result = await syncUser(c.env, userId, householdId, depth ? 'backfill' : reason, { calendar: depth === 0 })
+  // A long mailbox is read in rounds, each in its own invocation, so none runs out of requests
+  if (result.ok && (result.remaining ?? 0) > 0 && depth < 12) {
+    c.executionCtx.waitUntil(
+      c.env.SELF.fetch(`${c.env.APP_URL}/api/internal/sync-user`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-internal-secret': c.env.INTERNAL_SECRET },
+        body: JSON.stringify({ userId, householdId, reason, depth: depth + 1 }),
+      }).then(() => undefined),
+    )
+  }
+  return c.json(result)
 })

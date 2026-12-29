@@ -4,11 +4,11 @@ import type { Me } from '../../shared/types'
 import type { AppEnv } from '../env'
 import { newId } from '../lib/crypto'
 import { buildDashboard, buildStats } from '../lib/dashboard'
-import { accessTokenFor, calendarList, GoogleAuthError, SCOPES } from '../lib/google'
+import { accessTokenFor, calendarList, gmailAttachment, GoogleAuthError, SCOPES } from '../lib/google'
 import { createHousehold, createInvite, deleteAccount, leaveHousehold } from '../lib/households'
 import { FIXED_WITH_AVG, toBill, toEvent, toFixed, toIncome, toReminder, toTask } from '../lib/mappers'
 import { destroySession, requireHousehold, requireUser } from '../lib/session'
-import { linkFixedExpense, syncHousehold } from '../lib/sync'
+import { linkFixedExpense, settleMatchingBill, syncHousehold } from '../lib/sync'
 import { int, oneOf, readBody, str, ValidationError, type FieldSpec } from '../lib/validate'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -187,6 +187,7 @@ const billFields: Record<string, FieldSpec> = {
   status: { col: 'status', type: oneOf(['open', 'paid', 'autopay']) },
   note: { col: 'note', type: str(500) },
   fixedExpenseId: { col: 'fixed_expense_id', type: str(40) },
+  amountStatus: { col: 'amount_status', type: oneOf(['ok', 'guess', 'missing', 'pending']) },
 }
 
 api.post('/bills/:id/pay', requireHousehold, async (c) => {
@@ -196,6 +197,50 @@ api.post('/bills/:id/pay', requireHousehold, async (c) => {
     .bind(paid === false ? 'open' : 'paid', paid === false ? null : todayIn(tz), c.req.param('id'), hid(c))
     .run()
   return c.json(toBill(await c.env.DB.prepare('SELECT * FROM bills WHERE id = ?').bind(c.req.param('id')).first<any>()))
+})
+
+// The PDF of a bill from Gmail, read with the token of the member whose mailbox it came from
+api.get('/bills/:id/pdf', requireHousehold, async (c) => {
+  const b = await c.env.DB.prepare('SELECT source_ref, attachment_id, source_user_id FROM bills WHERE id = ? AND household_id = ?').bind(c.req.param('id'), hid(c)).first<{ source_ref: string | null; attachment_id: string | null; source_user_id: string | null }>()
+  if (!b?.attachment_id || !b.source_ref?.startsWith('gmail:') || !b.source_user_id) return c.json({ error: 'not_found' }, 404)
+  try {
+    const { token } = await accessTokenFor(c.env, b.source_user_id)
+    const bytes = await gmailAttachment(token, b.source_ref.slice(6), b.attachment_id)
+    return new Response(bytes, { headers: { 'content-type': 'application/pdf', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+  } catch (e) {
+    if (e instanceof GoogleAuthError) return c.json({ error: 'google_reconnect' }, 409)
+    throw e
+  }
+})
+
+// What the app read from a bill's PDF
+api.post('/bills/:id/resolve', requireHousehold, async (c) => {
+  const body = (await json(c)) as { amount?: unknown; confidence?: unknown; dueDate?: unknown; periodStart?: unknown; periodEnd?: unknown; category?: unknown; autopay?: unknown; paid?: unknown }
+  const b = await c.env.DB.prepare('SELECT * FROM bills WHERE id = ? AND household_id = ?').bind(c.req.param('id'), hid(c)).first<any>()
+  if (!b) return c.json({ error: 'not_found' }, 404)
+  if (b.amount_status !== 'pending') return c.json(toBill(b))
+  const amount = typeof body.amount === 'number' && Number.isInteger(body.amount) && body.amount > 0 && body.amount < 100_000_00 ? body.amount : null
+  const status = amount === null ? 'missing' : body.confidence === 'guess' ? 'guess' : 'ok'
+  const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+  const category = typeof body.category === 'string' && ['electricity', 'water', 'arnona'].includes(body.category) && ['phone', 'internet', 'other'].includes(b.category) ? body.category : b.category
+  let billStatus = b.status
+  if (body.paid === true) billStatus = 'paid'
+  else if (body.autopay === true && billStatus === 'open') billStatus = 'autopay'
+
+  // A receipt for a bill already on file settles it, and the duplicate goes
+  if (amount !== null && billStatus === 'paid' && (await settleMatchingBill(c.env, hid(c), { category, amount, issueDate: b.issue_date }))) {
+    await c.env.DB.prepare('DELETE FROM bills WHERE id = ?').bind(b.id).run()
+    return c.json({ ok: true, merged: true })
+  }
+  const fixedId = b.fixed_expense_id ?? (amount ? await linkFixedExpense(c.env, hid(c), { category, provider: b.provider, amount, issueDate: b.issue_date, dueDate: date(body.dueDate) ?? b.due_date, currency: 'ILS' }) : null)
+  await c.env.DB.prepare(
+    `UPDATE bills SET amount = ?, amount_status = ?, category = ?, status = ?, paid_at = CASE WHEN ? = 'paid' THEN COALESCE(paid_at, issue_date) ELSE paid_at END,
+       due_date = COALESCE(due_date, ?), period_start = COALESCE(period_start, ?), period_end = COALESCE(period_end, ?), fixed_expense_id = ?, updated_at = datetime('now')
+     WHERE id = ?`,
+  )
+    .bind(amount ?? 0, status, category, billStatus, billStatus, date(body.dueDate), date(body.periodStart), date(body.periodEnd), fixedId, b.id)
+    .run()
+  return c.json(toBill(await c.env.DB.prepare('SELECT * FROM bills WHERE id = ?').bind(b.id).first<any>()))
 })
 
 resource({ path: 'bills', table: 'bills', fields: billFields, map: toBill, order: 'issue_date DESC, created_at DESC' })
@@ -382,8 +427,8 @@ api.post('/sync', requireHousehold, async (c) => {
   const { force } = ((await c.req.json().catch(() => ({}))) ?? {}) as { force?: boolean }
   const h = await c.env.DB.prepare('SELECT last_sync_at FROM households WHERE id = ?').bind(hid(c)).first<{ last_sync_at: string | null }>()
   const since = h?.last_sync_at ? Date.now() - Date.parse(h.last_sync_at + 'Z') : Infinity
-  // Opening the app syncs at most every 15 minutes; the button at most once a minute
-  if (since < (force ? 60_000 : 15 * 60_000)) {
+  // Opening the app syncs at most every 15 minutes; the button at most every 20 seconds
+  if (since < (force ? 20_000 : 15 * 60_000)) {
     return c.json({ ok: true, skipped: true, billsAdded: 0, eventsSynced: 0, errors: [], lastSyncAt: h?.last_sync_at ?? null })
   }
   return c.json(await syncHousehold(c.env, hid(c), force ? 'button' : 'open'))

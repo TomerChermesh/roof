@@ -133,7 +133,7 @@ interface GmailPart {
   mimeType: string
   filename?: string
   headers?: { name: string; value: string }[]
-  body?: { data?: string; size: number }
+  body?: { data?: string; size: number; attachmentId?: string }
   parts?: GmailPart[]
 }
 
@@ -166,12 +166,15 @@ function decodeBody(data: string): string {
   return new TextDecoder('utf-8').decode(bytes)
 }
 
-export function messageParts(msg: GmailMessage): { from: string; subject: string; plain: string; html: string } {
+export function messageParts(msg: GmailMessage): { from: string; subject: string; plain: string; html: string; pdfId: string | null } {
   const headers = msg.payload.headers ?? []
   const h = (n: string) => headers.find((x) => x.name.toLowerCase() === n)?.value ?? ''
   let plain = ''
   let html = ''
+  let pdfId: string | null = null
   const walk = (p: GmailPart) => {
+    const body = p.body as { attachmentId?: string } | undefined
+    if (!pdfId && body?.attachmentId && (p.mimeType === 'application/pdf' || /\.pdf$/i.test(p.filename ?? ''))) pdfId = body.attachmentId
     if (p.body?.data && !p.filename) {
       if (p.mimeType === 'text/plain') plain += decodeBody(p.body.data) + '\n'
       else if (p.mimeType === 'text/html') html += decodeBody(p.body.data) + '\n'
@@ -179,7 +182,7 @@ export function messageParts(msg: GmailMessage): { from: string; subject: string
     p.parts?.forEach(walk)
   }
   walk(msg.payload)
-  return { from: h('from'), subject: h('subject'), plain, html }
+  return { from: h('from'), subject: h('subject'), plain, html, pdfId }
 }
 
 // ---------- Calendar ----------
@@ -213,4 +216,11 @@ export async function calendarEvents(token: string, calendarId: string, timeMin:
   const p = new URLSearchParams({ timeMin, timeMax, singleEvents: 'true', orderBy: 'startTime', maxResults: '250' })
   const res = await gapi<{ items: GEvent[] }>(token, `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${p}`)
   return res.items ?? []
+}
+
+/** The bytes of a Gmail attachment. */
+export async function gmailAttachment(token: string, messageId: string, attachmentId: string): Promise<Uint8Array> {
+  const res = await gapi<{ data: string }>(token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}/attachments/${attachmentId}`)
+  const bin = atob(res.data.replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0))
 }

@@ -1,8 +1,9 @@
 import { useParams, useSearchParams } from 'react-router'
-import { TbCalendarHeart, TbChartBar, TbLock, TbMail } from 'react-icons/tb'
+import { TbLock } from 'react-icons/tb'
+import type { Category } from '../../shared/categories'
 import { Footer } from '../components/Footer'
-import { RoofGlyph } from '../components/Logo'
-import { Card } from '../components/ui'
+import { Wordmark } from '../components/Logo'
+import { Amount, CategoryIcon } from '../components/ui'
 import { useI18n } from '../lib/i18n'
 import type { StringKey } from '../lib/strings'
 
@@ -17,62 +18,46 @@ function GoogleG() {
   )
 }
 
+// A sample of what Roof shows, labelled as such
+const SAMPLE: { category: Category; provider: StringKey; when: StringKey; amount: number }[] = [
+  { category: 'electricity', provider: 'login.sample.iec', when: 'login.sample.due', amount: 43199 },
+  { category: 'arnona', provider: 'login.sample.arnona', when: 'login.sample.due2', amount: 130110 },
+  { category: 'internet', provider: 'login.sample.net', when: 'login.sample.auto', amount: 9990 },
+]
+
 export function Login({ invite }: { invite?: boolean }) {
   const { t, lang, setLang } = useI18n()
   const { token } = useParams()
   const [params] = useSearchParams()
   const error = params.get('error')
   const href = `/api/auth/login${invite && token ? `?invite=${encodeURIComponent(token)}` : ''}`
-  const features: [typeof TbMail, StringKey][] = [
-    [TbMail, 'login.f1'],
-    [TbCalendarHeart, 'login.f2'],
-    [TbChartBar, 'login.f3'],
-  ]
 
   return (
     <div className="pt-safe mx-auto flex min-h-dvh max-w-md flex-col px-5">
-      <div className="flex justify-end pt-3">
+      <header className="flex h-16 items-center justify-between">
+        <Wordmark size={22} />
         <button type="button" onClick={() => setLang(lang === 'he' ? 'en' : 'he')} className="min-h-10 rounded-full px-3 text-sm font-medium text-muted">
           {lang === 'he' ? 'English' : 'עברית'}
         </button>
-      </div>
-      <div className="flex flex-1 flex-col justify-center gap-7 py-6">
-        <div className="flex flex-col items-start gap-4">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex size-16 items-center justify-center rounded-[18px] bg-raised shadow-card">
-              <RoofGlyph size={44} />
-            </span>
-            <div>
-              <p className="text-[28px] font-bold leading-none">{lang === 'he' ? 'גג' : 'Roof'}</p>
-              <p className="text-sm text-muted">{lang === 'he' ? 'Roof · ' : 'גג · '}{t('tagline')}</p>
-            </div>
-          </div>
-          <h1 className="text-[32px] font-bold leading-[38px]">{invite ? t('join.title') : t('login.title')}</h1>
-          <p className="text-[16px] leading-relaxed text-muted">{invite ? t('join.lead') : t('login.lead')}</p>
+      </header>
+
+      <main className="flex flex-1 flex-col gap-6 pt-6 pb-4">
+        <div>
+          <h1 className="font-display text-[34px] leading-[40px] font-semibold">{invite ? t('join.title') : t('login.title')}</h1>
+          <p className="mt-3 text-[16px] leading-relaxed text-muted">{invite ? t('join.lead') : t('login.lead')}</p>
         </div>
 
-        {!invite && (
-          <Card as="div" className="p-0">
-            <ul className="divide-y divide-line">
-              {features.map(([Icon, key]) => (
-                <li key={key} className="flex items-center gap-3 px-4 py-3.5">
-                  <Icon size={22} className="shrink-0 text-pine" aria-hidden="true" />
-                  <span className="text-[15px]">{t(key)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-
         {error && (
-          <p className="rounded-[12px] bg-danger-tint px-4 py-3 text-sm text-danger" role="alert">
+          <p className="rounded-[14px] bg-danger-tint px-4 py-3 text-sm text-danger" role="alert">
             {t(['denied', 'state', 'email'].includes(error) ? (`login.error.${error}` as StringKey) : 'common.error')}
           </p>
         )}
 
         <div className="flex flex-col gap-3">
-          <a href={href} className="inline-flex min-h-12 items-center justify-center gap-3 rounded-[12px] border border-line bg-white px-4 text-[16px] font-medium text-[#1f1f1f] shadow-card active:opacity-80">
-            <GoogleG />
+          <a href={href} className="inline-flex min-h-[52px] items-center justify-center gap-3 rounded-[16px] bg-pine px-4 text-[16px] font-semibold text-on-pine active:opacity-85">
+            <span className="inline-flex size-8 items-center justify-center rounded-full bg-white">
+              <GoogleG />
+            </span>
             {t('login.google')}
           </a>
           {import.meta.env.DEV && (
@@ -85,7 +70,28 @@ export function Login({ invite }: { invite?: boolean }) {
             {t('login.private')}
           </p>
         </div>
-      </div>
+
+        {!invite && (
+          <figure className="card mt-2 overflow-hidden">
+            <figcaption className="flex items-center justify-between px-4 pt-3 pb-1 text-xs text-muted">
+              <span>{t('login.sample.title')}</span>
+              <span>{t('login.sample.label')}</span>
+            </figcaption>
+            <ul className="divide-y divide-line">
+              {SAMPLE.map((s) => (
+                <li key={s.provider} className="flex items-center gap-3 px-4 py-3">
+                  <CategoryIcon category={s.category} size={34} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-medium">{t(s.provider)}</p>
+                    <p className="text-xs text-muted">{t(s.when)}</p>
+                  </div>
+                  <Amount value={s.amount} className="text-[16px] font-semibold" />
+                </li>
+              ))}
+            </ul>
+          </figure>
+        )}
+      </main>
       <Footer />
     </div>
   )
