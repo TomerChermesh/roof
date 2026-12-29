@@ -6,6 +6,7 @@ import { useI18n } from '../lib/i18n'
 import { useMe } from '../lib/me'
 import { useSync } from '../lib/sync'
 import { AddSheet } from './AddSheet'
+import { PullToRefresh } from './PullToRefresh'
 import { RoofGlyph } from './Logo'
 import { Avatar } from './ui'
 
@@ -73,7 +74,9 @@ export function Layout() {
         </header>
 
         <main className="flex-1 px-4 pt-2 pb-28 md:pb-10">
-          <Outlet />
+          <PullToRefresh onRefresh={() => void syncNow()} running={running}>
+            <Outlet />
+          </PullToRefresh>
         </main>
       </div>
 

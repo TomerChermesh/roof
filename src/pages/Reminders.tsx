@@ -3,6 +3,7 @@ import { TbBell, TbCheck, TbPlus } from 'react-icons/tb'
 import type { Reminder } from '../../shared/types'
 import { ReminderForm } from '../components/forms'
 import { Sheet } from '../components/Sheet'
+import { SwipeRow } from '../components/Swipe'
 import { Amount, Button, Card, Empty, ErrorState, IconButton, PageHeader, Spinner, StatusPill } from '../components/ui'
 import { api, invalidate, useQuery } from '../lib/api'
 import { localToday, shortDate } from '../lib/format'
@@ -49,7 +50,9 @@ export function Reminders() {
                 {list.map((r) => {
                   const overdue = r.active && r.nextDue < today
                   return (
-                    <li key={r.id} className={cn('flex min-h-16 items-center gap-3 px-4 py-2', !r.active && 'opacity-60')}>
+                    <li key={r.id}>
+                      <SwipeRow onSwipe={() => r.active && void done(r)} label={t('rem.done')}>
+                      <div className={cn('flex min-h-16 items-center gap-3 px-4 py-2', !r.active && 'opacity-60')}>
                       <button type="button" onClick={() => setEditing(r)} className="min-w-0 flex-1 text-start">
                         <p className="truncate text-[15px] font-medium">{r.title}</p>
                         <p className="flex items-center gap-2 text-xs text-muted">
@@ -64,6 +67,8 @@ export function Reminders() {
                           <TbCheck size={22} />
                         </IconButton>
                       )}
+                      </div>
+                      </SwipeRow>
                     </li>
                   )
                 })}

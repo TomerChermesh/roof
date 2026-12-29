@@ -22,7 +22,8 @@ function initialLang(): Lang {
   } catch {
     /* storage unavailable */
   }
-  return navigator.language?.startsWith('he') || !navigator.language?.startsWith('en') ? 'he' : 'en'
+  // Hebrew first; English is one tap away in settings and on the sign-in page
+  return 'he'
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {

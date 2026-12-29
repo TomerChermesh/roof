@@ -5,6 +5,7 @@ import { CATEGORIES, type Category } from '../../shared/categories'
 import type { Bill, FixedExpense, Income, Stats as StatsData } from '../../shared/types'
 import { BillForm, FixedForm, IncomeForm } from '../components/forms'
 import { Sheet } from '../components/Sheet'
+import { SwipeRow } from '../components/Swipe'
 import { Amount, Button, Card, CategoryIcon, Chip, Empty, ErrorState, ListRow, PageHeader, Segmented, Spinner, StatusPill } from '../components/ui'
 import { api, invalidate, useQuery } from '../lib/api'
 import { localToday, money, monthLabel, shortDate } from '../lib/format'
@@ -24,6 +25,7 @@ export function Money() {
   return (
     <div>
       <PageHeader title={t('money.title')} />
+      <div className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-20 -mx-4 bg-surface/95 px-4 py-1 backdrop-blur">
       <Segmented
         label={t('money.title')}
         value={tab}
@@ -35,7 +37,8 @@ export function Money() {
           { value: 'stats', label: t('money.stats') },
         ]}
       />
-      <div className="mt-4">
+      </div>
+      <div className="mt-3">
         {tab === 'bills' && <Bills />}
         {tab === 'fixed' && <Fixed />}
         {tab === 'income' && <IncomeList />}
@@ -63,6 +66,7 @@ function Bills() {
   const category = params.get('category') as Category | null
   const openId = params.get('open')
   const [editing, setEditing] = useState<Bill | null>(null)
+  const [allMonths, setAllMonths] = useState(false)
   const today = localToday()
   const selected = openId ? data?.find((b) => b.id === openId) : undefined
 
@@ -111,7 +115,7 @@ function Bills() {
       {data?.length === 0 && <Empty icon={TbReceipt}>{t('bills.empty')}</Empty>}
       {data && data.length > 0 && list.length === 0 && <Empty>{t('bills.emptyFilter')}</Empty>}
 
-      {byMonth.map(([month, bills]) => (
+      {(allMonths ? byMonth : byMonth.slice(0, 2)).map(([month, bills]) => (
         <section key={month}>
           <div className="mb-2 flex items-baseline justify-between text-sm">
             <h2 className="font-medium text-muted">{monthLabel(month, lang)}</h2>
@@ -123,6 +127,7 @@ function Bills() {
                 const s = billTone(b, today)
                 return (
                   <li key={b.id}>
+                    <SwipeRow onSwipe={() => void togglePaid(b)} label={b.status === 'paid' ? t('bills.status.open') : t('bills.status.paid')} tone={b.status === 'paid' ? 'pine' : 'success'}>
                     <ListRow onClick={() => setParam('open', b.id)} className="min-h-16">
                       <CategoryIcon category={b.category} />
                       <div className="min-w-0 flex-1">
@@ -136,6 +141,7 @@ function Bills() {
                         <StatusPill tone={s.tone}>{t(s.key)}</StatusPill>
                       </div>
                     </ListRow>
+                    </SwipeRow>
                   </li>
                 )
               })}
@@ -143,6 +149,12 @@ function Bills() {
           </Card>
         </section>
       ))}
+
+      {!allMonths && byMonth.length > 2 && (
+        <Button variant="secondary" onClick={() => setAllMonths(true)}>
+          {t('bills.olderMonths', { count: byMonth.length - 2 })}
+        </Button>
+      )}
 
       <Sheet open={Boolean(selected) && !editing} onClose={() => setParam('open', null)} title={selected?.provider ?? ''}>
         {selected && (
