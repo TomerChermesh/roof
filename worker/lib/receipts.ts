@@ -1,0 +1,213 @@
+// Turns an email (sender, subject, text) into a bill, or null when it isn't one.
+// Pure functions, so they're easy to test without Gmail.
+
+import { BILL_SUBJECT_WORDS, PROVIDERS, type Category, type Provider } from '../../shared/categories'
+import type { BillStatus } from '../../shared/types'
+
+export interface EmailInput {
+  from: string
+  subject: string
+  text: string
+  /** When the email arrived, YYYY-MM-DD */
+  date: string
+}
+
+export interface SenderRuleInput {
+  match: string
+  category: Category
+}
+
+export interface ParsedBill {
+  category: Category
+  provider: string
+  providerId: string | null
+  title: string
+  amount: number // agorot
+  currency: 'ILS' | 'USD' | 'EUR'
+  issueDate: string
+  dueDate: string | null
+  periodStart: string | null
+  periodEnd: string | null
+  status: BillStatus
+}
+
+const NUM = String.raw`(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)`
+const ILS = String.raw`(?:₪|ש["״'׳]?ח|שקל(?:ים)?|ILS|NIS)`
+const QUOTE = `["״'׳]?`
+
+const AMOUNT_LABELS = [
+  `סה${QUOTE}כ\\s*לתשלום`,
+  `סכום\\s*(?:ה)?לתשלום`,
+  `הסכום\\s*לתשלום`,
+  `סכום\\s*(?:ה)?חיוב`,
+  `סה${QUOTE}כ\\s*(?:לחיוב|חיוב)`,
+  `סה${QUOTE}כ\\s*כולל\\s*מע${QUOTE}מ`,
+  `לתשלום`,
+  `שולם`,
+  `סה${QUOTE}כ`,
+  `total\\s*(?:due|amount|charged)?`,
+  `amount\\s*(?:due|charged|paid)?`,
+]
+
+const PAID_WORDS = /(קבלה|התשלום\s*(?:התקבל|בוצע|נקלט)|תודה\s*על\s*(?:ה)?תשלום|חויב(?:ה|ו)?\s*בהצלחה|אישור\s*תשלום|receipt|payment\s*(?:received|confirmation|successful)|you(?:'ve| have)\s*been\s*charged|thanks\s*for\s*your\s*(?:payment|purchase))/i
+const AUTOPAY_WORDS = /(הוראת\s*קבע|יחויב\s*(?:ב)?כרטיס|ייגבה\s*(?:ב)?הוראת|חיוב\s*אוטומטי|will\s*be\s*charged\s*automatically|auto-?pay)/i
+const DUE_LABEL = /(?:לתשלום\s*עד|יש\s*לשלם\s*עד|מועד\s*(?:ה)?תשלום(?:\s*(?:ה)?אחרון)?|תאריך\s*(?:ה)?תשלום|תאריך\s*(?:ה)?חיוב|יחויב\s*ב(?:תאריך)?|due\s*(?:date|by|on)?|pay\s*by)\s*[:\-–]?\s*/i
+const DATE = String.raw`(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})`
+const PERIOD = new RegExp(String.raw`(?:תקופת\s*(?:ה)?חשבון|לתקופה|תקופה|עבור\s*התקופה|for\s*the\s*period|billing\s*period)\s*[:\-–]?\s*(?:מ-?|from\s*)?` + DATE + String.raw`\s*(?:-|–|עד|to)\s*` + DATE, 'i')
+
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|li|h\d|table)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#8362;|&#x20aa;/gi, '₪')
+    .replace(/&amp;/gi, '&')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/[ \t\u200e\u200f\u202a-\u202e]+/g, ' ')
+    .replace(/\s*\n\s*/g, '\n')
+    .trim()
+}
+
+function senderParts(from: string): { name: string; domain: string } {
+  const email = from.match(/<([^>]+)>/)?.[1] ?? from
+  const domain = (email.split('@')[1] ?? '').toLowerCase().trim()
+  const name = from.replace(/<[^>]+>/, '').replace(/"/g, '').trim()
+  return { name, domain }
+}
+
+export function findProvider(from: string, subject: string): Provider | null {
+  const { name, domain } = senderParts(from)
+  const byDomain = PROVIDERS.find((p) => p.domains.some((d) => domain === d || domain.endsWith('.' + d)))
+  if (byDomain) return byDomain
+  const hay = `${name} ${subject}`
+  return PROVIDERS.find((p) => p.keywords.some((k) => hay.includes(k))) ?? null
+}
+
+function toAgorot(raw: string): number {
+  return Math.round(Number(raw.replace(/,/g, '')) * 100)
+}
+
+function toIso(d: string, m: string, y: string): string | null {
+  const year = y.length === 2 ? 2000 + Number(y) : Number(y)
+  const month = Number(m)
+  const day = Number(d)
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 2000 || year > 2100) return null
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+export function extractAmount(text: string): { amount: number; currency: ParsedBill['currency'] } | null {
+  const flat = text.replace(/\n/g, ' ')
+  for (const label of AMOUNT_LABELS) {
+    const re = new RegExp(`${label}\\s*[:\\-–]?\\s*(${ILS}|\\$|€|USD|EUR)?\\s*${NUM}\\s*(${ILS}|USD|EUR)?`, 'i')
+    const m = flat.match(re)
+    if (m) {
+      const amount = toAgorot(m[2])
+      if (amount <= 0 || amount > 100_000_00) continue
+      const cur = (m[1] ?? m[3] ?? '').toUpperCase()
+      const currency = cur === '$' || cur === 'USD' ? 'USD' : cur === '€' || cur === 'EUR' ? 'EUR' : 'ILS'
+      return { amount, currency }
+    }
+  }
+  const shekel = flat.match(new RegExp(`${ILS}\\s*${NUM}|${NUM}\\s*${ILS}`, 'i'))
+  if (shekel) {
+    const amount = toAgorot(shekel[1] ?? shekel[2])
+    if (amount > 0 && amount <= 100_000_00) return { amount, currency: 'ILS' }
+  }
+  const dollar = flat.match(new RegExp(`(?:\\$|USD)\\s*${NUM}`, 'i'))
+  if (dollar) {
+    const amount = toAgorot(dollar[1])
+    if (amount > 0) return { amount, currency: 'USD' }
+  }
+  return null
+}
+
+export function extractDueDate(text: string): string | null {
+  const m = text.replace(/\n/g, ' ').match(new RegExp(DUE_LABEL.source + DATE, 'i'))
+  return m ? toIso(m[1], m[2], m[3]) : null
+}
+
+export function extractPeriod(text: string): { start: string; end: string } | null {
+  const m = text.replace(/\n/g, ' ').match(PERIOD)
+  if (!m) return null
+  const start = toIso(m[1], m[2], m[3])
+  const end = toIso(m[4], m[5], m[6])
+  return start && end && start <= end ? { start, end } : null
+}
+
+function looksLikeBill(subject: string, text: string, provider: Provider | null): boolean {
+  const hay = `${subject} ${text.slice(0, 3000)}`.toLowerCase()
+  const billWord = BILL_SUBJECT_WORDS.some((w) => hay.includes(w.toLowerCase())) || PAID_WORDS.test(hay) || /חשבון|תשלום|לתשלום|payment|bill/.test(hay)
+  // Cloud senders like google.com send plenty of mail that isn't a bill
+  if (!provider || provider.category === 'cloud') return billWord
+  return billWord || provider.keywords.some((k) => subject.includes(k))
+}
+
+function categoryForAmbiguous(provider: Provider, subject: string, text: string): Category {
+  // Partner, Cellcom and HOT sell both mobile and home internet
+  const hay = `${subject} ${text.slice(0, 2000)}`
+  if (['partner', 'cellcom', 'hot'].includes(provider.id)) {
+    if (/סיבים|אינטרנט|TV|טלוויזיה|נטפליקס|ראוטר|fiber/i.test(hay)) return 'internet'
+    if (/סלולר|מובייל|נייד|קו\s|mobile/i.test(hay)) return 'phone'
+  }
+  return provider.category
+}
+
+export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = []): ParsedBill | null {
+  const text = email.text
+  const provider = findProvider(email.from, email.subject)
+  const rule = rules.find((r) => {
+    const m = r.match.toLowerCase().trim()
+    return m.length > 1 && (email.from.toLowerCase().includes(m) || email.subject.toLowerCase().includes(m))
+  })
+  if (!provider && !rule && !BILL_SUBJECT_WORDS.some((w) => email.subject.toLowerCase().includes(w.toLowerCase()))) return null
+  if (!rule && !looksLikeBill(email.subject, text, provider)) return null
+
+  const money = extractAmount(`${email.subject}\n${text}`)
+  if (!money) return null
+
+  const dueDate = extractDueDate(text)
+  const period = extractPeriod(text)
+  const paidWords = PAID_WORDS.test(`${email.subject} ${text.slice(0, 1500)}`)
+  const futureDue = dueDate !== null && dueDate > email.date
+  let status: BillStatus = 'open'
+  if (AUTOPAY_WORDS.test(text)) status = 'autopay'
+  else if (paidWords && !futureDue) status = 'paid'
+  // Subscriptions bill the card on file: a receipt with no due date is already paid
+  else if (!dueDate && provider?.category === 'cloud') status = 'paid'
+
+  const category = rule?.category ?? (provider ? categoryForAmbiguous(provider, email.subject, text) : 'other')
+  const providerName = provider?.he ?? (senderParts(email.from).name || senderParts(email.from).domain || 'לא ידוע')
+
+  return {
+    category,
+    provider: providerName,
+    providerId: provider?.id ?? null,
+    title: email.subject.slice(0, 140),
+    amount: money.amount,
+    currency: money.currency,
+    issueDate: email.date,
+    dueDate,
+    periodStart: period?.start ?? null,
+    periodEnd: period?.end ?? null,
+    status,
+  }
+}
+
+/** The Gmail search that finds likely bills and receipts. */
+export function gmailQuery(sinceDays: number, rules: SenderRuleInput[] = []): string {
+  const domains = [...new Set(PROVIDERS.flatMap((p) => p.domains))]
+  const fromPart = domains.map((d) => `from:${d}`).join(' OR ')
+  const words = BILL_SUBJECT_WORDS.map((w) => (w.includes(' ') ? `"${w}"` : w)).join(' OR ')
+  const ruleParts = rules
+    .map((r) => r.match.trim())
+    .filter((m) => m.length > 1)
+    .map((m) => (m.includes('@') || m.includes('.') ? `from:${m}` : `"${m.replace(/"/g, '')}"`))
+  const any = [fromPart, `subject:(${words})`, ...ruleParts].join(' OR ')
+  return `newer_than:${sinceDays}d -category:promotions -in:chats (${any})`
+}

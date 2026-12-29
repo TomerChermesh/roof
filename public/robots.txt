@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /$
+Allow: /login
+Allow: /privacy
+Allow: /terms
+Disallow: /api/
+Disallow: /join/
+Sitemap: https://roof.tomerchermesh.com/sitemap.xml

@@ -1,0 +1,184 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/rubik';
+
+/* Roof design tokens (see the Roof design system). Light first, dark below. */
+:root {
+  --surface: #faf6ef;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f1ebe0;
+  --line: #e4dccd;
+  --ink: #1e2a26;
+  --ink-muted: #5e665f;
+  --pine: #24453c;
+  --on-pine: #ffffff;
+  --pine-tint: #e3eee8;
+  --apricot: #e0784a;
+  --on-apricot: #1e2a26;
+  --apricot-ink: #a9481f;
+  --apricot-tint: #fbe6da;
+  --success: #2f7d5b;
+  --warning: #8a5a00;
+  --warning-tint: #fbefd6;
+  --danger: #b3352a;
+  --danger-tint: #f9e1de;
+  --cat-electricity: #d9a21b;
+  --cat-water: #2b7bb9;
+  --cat-gas: #d0622f;
+  --cat-arnona: #6b5b95;
+  --cat-internet: #3f8f87;
+  --cat-phone: #9c4a7a;
+  --cat-cloud: #5a7fa6;
+  --cat-rent: #24453c;
+  --cat-insurance: #7a6a3a;
+  --cat-other: #7b827c;
+  --shadow-card: 0 1px 2px rgba(30, 42, 38, 0.06), 0 4px 12px rgba(30, 42, 38, 0.05);
+  --shadow-sheet: 0 -8px 24px rgba(30, 42, 38, 0.12);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --surface: #151412;
+  --surface-raised: #1f1d1a;
+  --surface-sunken: #0f0e0c;
+  --line: #34302a;
+  --ink: #f2eee6;
+  --ink-muted: #a8a296;
+  --pine: #7fc2a6;
+  --on-pine: #0f1f1a;
+  --pine-tint: #1d2c27;
+  --apricot: #f0976c;
+  --on-apricot: #1a0f0a;
+  --apricot-ink: #f0976c;
+  --apricot-tint: #3a2419;
+  --success: #6cc79a;
+  --warning: #e3b04b;
+  --warning-tint: #33280f;
+  --danger: #f08a7e;
+  --danger-tint: #3a1c19;
+  --cat-electricity: #e8bc4a;
+  --cat-water: #6bb0e3;
+  --cat-gas: #ee8c5e;
+  --cat-arnona: #a797d1;
+  --cat-internet: #6fc2b8;
+  --cat-phone: #d08ab4;
+  --cat-cloud: #93b4d6;
+  --cat-rent: #7fc2a6;
+  --cat-insurance: #c9b77e;
+  --cat-other: #a8a296;
+  --shadow-card: none;
+  --shadow-sheet: 0 -8px 24px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Rubik Variable', 'Heebo', system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-pine: var(--pine);
+  --color-on-pine: var(--on-pine);
+  --color-pine-tint: var(--pine-tint);
+  --color-apricot: var(--apricot);
+  --color-on-apricot: var(--on-apricot);
+  --color-apricot-ink: var(--apricot-ink);
+  --color-apricot-tint: var(--apricot-tint);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --shadow-card: var(--shadow-card);
+  --shadow-sheet: var(--shadow-sheet);
+  --radius-card: 20px;
+  --radius-control: 12px;
+}
+
+html,
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  background: var(--surface-raised);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid transparent;
+}
+:root[data-theme='dark'] .card {
+  border-color: var(--line);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0px);
+}
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 8px);
+}
+
+:focus-visible {
+  outline: 2px solid var(--apricot);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-sheet {
+  animation: sheet-up 0.2s ease-out;
+}
+.animate-fade {
+  animation: fade-in 0.15s ease-out;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-slow {
+  animation: spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
