@@ -16,7 +16,7 @@
   "triggers": { "crons": ["0 * * * *"] },
   "vars": {
     "APP_URL": "https://roof.tomerchermesh.com",
-    "GOOGLE_CLIENT_ID": "REPLACE_WITH_GOOGLE_CLIENT_ID"
+    "GOOGLE_CLIENT_ID": "296814996692-j7sl7u7ub6aicdbnijf2vpl0muba3u7o.apps.googleusercontent.com"
   },
   "workers_dev": true,
   "preview_urls": true,
