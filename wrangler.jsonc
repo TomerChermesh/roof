@@ -10,7 +10,7 @@
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "roof", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "roof", "database_id": "cde01b61-6d0e-42e2-a4fe-67ddfe0ee57b", "migrations_dir": "migrations" }
   ],
   "services": [{ "binding": "SELF", "service": "roof" }],
   "triggers": { "crons": ["0 * * * *"] },
@@ -18,5 +18,7 @@
     "APP_URL": "https://roof.tomerchermesh.com",
     "GOOGLE_CLIENT_ID": "REPLACE_WITH_GOOGLE_CLIENT_ID"
   },
+  "workers_dev": true,
+  "preview_urls": true,
   "observability": { "enabled": true }
 }

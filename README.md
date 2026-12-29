@@ -35,7 +35,7 @@ React 19, Vite, Tailwind CSS 4 and React Router on the front end; a Cloudflare W
 1. **Google Cloud**: create an OAuth client (Web application) with the redirect URI `https://roof.tomerchermesh.com/api/auth/callback` (and `http://localhost:8787/api/auth/callback` for development). On the consent screen add the scopes `openid`, `email`, `profile`, `gmail.readonly` and `calendar.readonly`, and enable the Gmail API and the Google Calendar API.
 2. **Cloudflare**: `npx wrangler d1 create roof`, put the id in `wrangler.jsonc`, then `npm run db:migrate`.
 3. **Secrets**: `npx wrangler secret put GOOGLE_CLIENT_SECRET`, `TOKEN_KEY` (`openssl rand -base64 32`) and `INTERNAL_SECRET` (`openssl rand -hex 24`). Set `GOOGLE_CLIENT_ID` in `wrangler.jsonc`.
-4. **Deploy**: `npm run deploy`, and add `roof.tomerchermesh.com` as a custom domain of the Worker. Merges to `main` deploy and publish a release automatically once the repository has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+4. **Deploy**: Cloudflare Workers Builds is connected to this repository. A merge to `main` builds and deploys to `roof.tomerchermesh.com`, every other branch gets a preview version, and GitHub publishes a release. New migrations are applied with `npm run db:migrate` before merging.
 
 Optional: feedback can also be emailed by adding a `send_email` binding named `FEEDBACK_EMAIL` and a `FEEDBACK_TO` variable.
 
