@@ -3,6 +3,7 @@ import { TbCheck, TbChecklist, TbPlus, TbRepeat } from 'react-icons/tb'
 import type { Task } from '../../shared/types'
 import { TaskForm } from '../components/forms'
 import { Sheet } from '../components/Sheet'
+import { SwipeRow } from '../components/Swipe'
 import { Avatar, Card, Empty, ErrorState, IconButton, Input, PageHeader, Segmented, Spinner } from '../components/ui'
 import { api, invalidate, setQueryData, useQuery } from '../lib/api'
 import { localToday, shortDate } from '../lib/format'
@@ -100,7 +101,9 @@ export function Tasks() {
             <Card as="div" className="p-0">
               <ul className="divide-y divide-line">
                 {g.items.map((task) => (
-                  <li key={task.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+                  <li key={task.id}>
+                    <SwipeRow onSwipe={() => void toggle(task)} label={task.done ? t('tasks.reopen') : t('rem.done')}>
+                    <div className="flex min-h-14 items-center gap-3 px-4 py-2">
                     <TaskCheck done={task.done} onToggle={() => void toggle(task)} label={task.title} />
                     <button type="button" onClick={() => setEditing(task)} className="min-w-0 flex-1 py-1 text-start">
                       <p className={cn('truncate text-[15px]', task.done && 'text-muted line-through')}>{task.title}</p>
@@ -115,6 +118,8 @@ export function Tasks() {
                       </p>
                     </button>
                     <Avatar member={memberById(members, task.assigneeId)} size={26} />
+                    </div>
+                    </SwipeRow>
                   </li>
                 ))}
               </ul>

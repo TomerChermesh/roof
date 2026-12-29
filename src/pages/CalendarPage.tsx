@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { TbBell, TbCalendarEvent, TbChevronLeft, TbChevronRight, TbPlus, TbReceipt } from 'react-icons/tb'
 import { addDays, addMonths } from '../../shared/dates'
 import type { Bill, CalendarEvent, Me, Reminder } from '../../shared/types'
 import { EventForm } from '../components/forms'
 import { Sheet } from '../components/Sheet'
-import { Amount, Avatar, Button, Card, Empty, IconButton, PageHeader, Spinner, StatusPill } from '../components/ui'
+import { Amount, Avatar, Button, Card, Empty, IconButton, PageHeader, Segmented, Spinner, StatusPill } from '../components/ui'
 import { useQuery } from '../lib/api'
 import { localDateOf, localToday, monthLabel, timeLabel, weekdayLabel } from '../lib/format'
 import { cn } from '../lib/cn'
@@ -49,6 +49,14 @@ export function CalendarPage() {
   const today = localToday()
   const selected = params.get('date') ?? today
   const [month, setMonth] = useState(selected.slice(0, 7))
+  const [view, setView] = useState<'week' | 'month'>(() => {
+    try {
+      return localStorage.getItem('roof-cal-view') === 'month' ? 'month' : 'week'
+    } catch {
+      return 'week'
+    }
+  })
+  const touchX = useRef<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<CalendarEvent | null>(null)
   const { data: events, loading } = useQuery<CalendarEvent[]>('/events')
@@ -72,16 +80,41 @@ export function CalendarPage() {
   const startPad = new Date(first + 'T12:00:00').getDay()
   const gridStart = addDays(first, -startPad)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i))
-  const weeks = cells.slice(35).every((d) => d.slice(0, 7) !== month) ? cells.slice(0, 35) : cells
+  const monthCells = cells.slice(35).every((d) => d.slice(0, 7) !== month) ? cells.slice(0, 35) : cells
+  const weekStart = addDays(selected, -new Date(selected + 'T12:00:00').getDay())
+  const weeks = view === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)) : monthCells
   const weekdayNames = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-IL', { weekday: 'narrow' }).format(new Date(addDays(gridStart, i) + 'T12:00:00')))
   const dayItems = byDay.get(selected) ?? []
   const Prev = dir === 'rtl' ? TbChevronRight : TbChevronLeft
   const Next = dir === 'rtl' ? TbChevronLeft : TbChevronRight
-  const select = (d: string) => setParams({ date: d }, { replace: true })
+  const select = (d: string) => {
+    setParams({ date: d }, { replace: true })
+    if (d.slice(0, 7) !== month) setMonth(d.slice(0, 7))
+  }
+  const step = (n: number) => {
+    if (view === 'week') select(addDays(selected, n * 7))
+    else setMonth(addMonths(first, n).slice(0, 7))
+  }
+  const changeView = (v: 'week' | 'month') => {
+    setView(v)
+    try {
+      localStorage.setItem('roof-cal-view', v)
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  const forward = dir === 'rtl' ? -1 : 1
 
   return (
     <div>
-      <PageHeader title={t('cal.title')} />
+      <PageHeader
+        title={t('cal.title')}
+        action={
+          <div className="w-40">
+            <Segmented label={t('cal.title')} value={view} onChange={changeView} options={[{ value: 'week', label: t('cal.week') }, { value: 'month', label: t('cal.month') }]} />
+          </div>
+        }
+      />
       {me && !me.google.calendar && (
         <Card className="mb-3 flex items-center gap-3 bg-apricot-tint">
           <p className="flex-1 text-sm leading-snug">{t('cal.connect')}</p>
@@ -92,13 +125,13 @@ export function CalendarPage() {
       )}
       <Card className="px-2 pt-2 pb-3">
         <div className="flex items-center justify-between px-1">
-          <IconButton label={t('cal.prev')} onClick={() => setMonth(addMonths(first, -1).slice(0, 7))}>
+          <IconButton label={t('cal.prev')} onClick={() => step(-1)}>
             <Prev size={22} />
           </IconButton>
           <button type="button" className="text-[17px] font-semibold" onClick={() => { setMonth(today.slice(0, 7)); select(today) }}>
             {monthLabel(month, lang)}
           </button>
-          <IconButton label={t('cal.next')} onClick={() => setMonth(addMonths(first, 1).slice(0, 7))}>
+          <IconButton label={t('cal.next')} onClick={() => step(1)}>
             <Next size={22} />
           </IconButton>
         </div>
@@ -109,10 +142,22 @@ export function CalendarPage() {
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-y-1" role="grid" aria-label={monthLabel(month, lang)}>
+        <div
+          className="grid grid-cols-7 gap-y-1"
+          role="grid"
+          aria-label={monthLabel(month, lang)}
+          onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchX.current === null) return
+            const dx = e.changedTouches[0].clientX - touchX.current
+            touchX.current = null
+            // Swipe the grid to move a week or a month
+            if (Math.abs(dx) > 50) step(dx < 0 ? forward : -forward)
+          }}
+        >
           {weeks.map((d) => {
             const items = byDay.get(d) ?? []
-            const inMonth = d.slice(0, 7) === month
+            const inMonth = view === 'week' || d.slice(0, 7) === month
             const isSel = d === selected
             return (
               <button
