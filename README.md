@@ -8,7 +8,7 @@
 
 <p>
   <img src="docs/home-light-he.png" alt="Dashboard" width="190">
-  <img src="docs/money-stats-light-he.png" alt="Spending by category" width="190">
+  <img src="docs/money-stats-light-he.png" alt="Bills" width="190">
   <img src="docs/calendar-light-he.png" alt="Shared calendar" width="190">
   <img src="docs/tasks-light-he.png" alt="Tasks" width="190">
   <img src="docs/home-dark-he.png" alt="Dashboard, dark mode" width="190">
