@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { RoofGlyph } from '../components/Logo'
+import { Wordmark } from '../components/Logo'
 import { Button, Card, Field, Input } from '../components/ui'
 import { api, invalidate } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -31,9 +31,9 @@ export function Welcome() {
 
   return (
     <div className="pt-safe mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-8">
-      <RoofGlyph size={56} />
+      <Wordmark size={40} />
       <div>
-        <h1 className="text-[28px] font-bold leading-tight">{t('welcome.title')}</h1>
+        <h1 className="font-display text-[30px] leading-tight font-semibold">{t('welcome.title')}</h1>
         <p className="mt-2 text-[16px] leading-relaxed text-muted">{t('welcome.lead')}</p>
       </div>
       {error && (

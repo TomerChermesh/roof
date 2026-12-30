@@ -25,7 +25,7 @@ export function CategoryIcon({ category, size = 40 }: { category: Category; size
 export function Amount({ value, className, currency, whole }: { value: number; className?: string; currency?: string; whole?: boolean }) {
   const { lang } = useI18n()
   return (
-    <span className={cn('tabular whitespace-nowrap', className)} dir="ltr">
+    <span className={cn('font-display tabular whitespace-nowrap', className)} dir="ltr">
       {money(value, lang, currency, whole)}
     </span>
   )
@@ -66,7 +66,7 @@ export function Card({ children, className, as: As = 'section' }: { children: Re
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
-      <h2 className="text-[17px] font-semibold">{children}</h2>
+      <h2 className="font-display text-[18px] font-semibold">{children}</h2>
       {action}
     </div>
   )
@@ -109,7 +109,7 @@ export function Select({ children, ...props }: SelectHTMLAttributes<HTMLSelectEl
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 rounded-full bg-sunken p-1">
+    <div role="tablist" aria-label={label} className="flex gap-1 rounded-[14px] bg-sunken p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -117,7 +117,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           type="button"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn('min-h-9 flex-1 rounded-full px-3 text-sm font-medium transition-colors', value === o.value ? 'bg-raised text-ink shadow-card' : 'text-muted')}
+          className={cn('min-h-9 flex-1 rounded-[11px] px-2 text-sm font-medium whitespace-nowrap transition-colors', value === o.value ? 'bg-pine text-on-pine' : 'text-muted')}
         >
           {o.label}
         </button>
@@ -187,19 +187,24 @@ export function Avatar({ member, size = 28 }: { member: Pick<Member, 'name' | 'p
 
 export function StatusPill({ tone, children }: { tone: 'danger' | 'warning' | 'success' | 'muted' | 'pine'; children: ReactNode }) {
   const styles = {
-    danger: 'bg-danger-tint text-danger',
-    warning: 'bg-warning-tint text-warning',
-    success: 'bg-pine-tint text-success',
-    muted: 'bg-sunken text-muted',
-    pine: 'bg-pine-tint text-pine',
+    danger: 'text-danger',
+    warning: 'text-warning',
+    success: 'text-success',
+    muted: 'text-muted',
+    pine: 'text-pine',
   }
-  return <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', styles[tone])}>{children}</span>
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap', styles[tone])}>
+      <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+      {children}
+    </span>
+  )
 }
 
 export function PageHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h1 className="text-[22px] font-semibold leading-7">{title}</h1>
+      <h1 className="font-display text-[26px] leading-8 font-semibold">{title}</h1>
       {action}
     </div>
   )

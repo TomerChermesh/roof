@@ -37,6 +37,9 @@ export interface Bill {
   sourceRef: string | null
   fixedExpenseId: string | null
   note: string | null
+  /** ok: read from the email or PDF; pending: PDF not read yet; guess: picked from an unlabelled PDF; missing: not found */
+  amountStatus: 'ok' | 'pending' | 'guess' | 'missing'
+  hasPdf: boolean
 }
 
 export interface FixedExpense {

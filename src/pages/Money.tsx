@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { TbCash, TbExternalLink, TbMail, TbReceipt, TbRepeat } from 'react-icons/tb'
+import { TbCash, TbExternalLink, TbFileTypePdf, TbMail, TbReceipt, TbRepeat } from 'react-icons/tb'
 import { CATEGORIES, type Category } from '../../shared/categories'
 import type { Bill, FixedExpense, Income, Stats as StatsData } from '../../shared/types'
 import { BillForm, FixedForm, IncomeForm } from '../components/forms'
@@ -137,7 +137,13 @@ function Bills() {
                         </p>
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        <Amount value={b.amount} currency={b.currency} className="text-[15px] font-semibold" />
+                        {b.amountStatus === 'pending' ? (
+                          <span className="text-xs text-muted">{t('bills.amountPending')}</span>
+                        ) : b.amountStatus === 'missing' ? (
+                          <span className="text-xs font-medium text-danger">{t('bills.amountMissing')}</span>
+                        ) : (
+                          <Amount value={b.amount} currency={b.currency} className={cn('text-[16px] font-semibold', b.amountStatus === 'guess' && 'text-muted')} />
+                        )}
                         <StatusPill tone={s.tone}>{t(s.key)}</StatusPill>
                       </div>
                     </ListRow>
@@ -169,6 +175,9 @@ function Bills() {
                 <StatusPill tone={billTone(selected, today).tone}>{t(billTone(selected, today).key)}</StatusPill>
               </span>
             </div>
+            {(selected.amountStatus === 'guess' || selected.amountStatus === 'missing') && (
+              <p className="rounded-[14px] bg-warning-tint px-3 py-2 text-sm text-warning">{t(selected.amountStatus === 'guess' ? 'bills.amountGuess' : 'bills.amountMissing')}</p>
+            )}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[15px]">
               <dt className="text-muted">{t('f.issueDate')}</dt>
               <dd>{shortDate(selected.issueDate, lang, t)}</dd>
@@ -199,6 +208,12 @@ function Bills() {
                 </>
               )}
             </dl>
+            {selected.hasPdf && (
+              <a href={`/api/bills/${selected.id}/pdf`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-pine">
+                <TbFileTypePdf size={20} aria-hidden="true" />
+                {t('bills.openPdf')}
+              </a>
+            )}
             {selected.source === 'gmail' && selected.sourceRef?.startsWith('gmail:') && (
               <a
                 href={`https://mail.google.com/mail/u/0/#all/${selected.sourceRef.slice(6)}`}

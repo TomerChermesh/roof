@@ -116,7 +116,7 @@ export function BillForm({ initial, onDone }: FormProps<Bill>) {
       onSubmit={async () => {
         setTried(true)
         if (!valid) return
-        const body = { category, provider, amount: agorot, issueDate, dueDate: dueDate || null, status, note: note || null }
+        const body = { category, provider, amount: agorot, issueDate, dueDate: dueDate || null, status, note: note || null, amountStatus: 'ok' }
         await run(() => (initial ? api(`/bills/${initial.id}`, { method: 'PATCH', body }) : api('/bills', { method: 'POST', body })))
       }}
       onDelete={initial ? () => run(() => api(`/bills/${initial.id}`, { method: 'DELETE' })) : undefined}

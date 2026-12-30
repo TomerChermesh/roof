@@ -87,6 +87,8 @@ auth.get('/callback', async (c) => {
     )
       .bind(userId, gmail ? 1 : 0, calendar ? 1 : 0)
       .run()
+    // Let the next sync run right away instead of waiting out the usual gap
+    await c.env.DB.prepare('UPDATE households SET last_sync_at = NULL WHERE id = (SELECT household_id FROM members WHERE user_id = ?)').bind(userId).run()
     return c.redirect(`/more/settings?connected=${gmail || calendar ? '1' : '0'}`)
   }
 

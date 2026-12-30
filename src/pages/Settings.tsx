@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { TbMail, TbCalendar, TbTrash } from 'react-icons/tb'
 import { CATEGORIES, type Category } from '../../shared/categories'
@@ -8,6 +8,7 @@ import { api, clearCache, invalidate, useQuery } from '../lib/api'
 import { cn } from '../lib/cn'
 import { useI18n } from '../lib/i18n'
 import { useMe } from '../lib/me'
+import { useSync } from '../lib/sync'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { BackLink } from './BackLink'
 
@@ -28,6 +29,13 @@ export function Settings() {
   const { data: rules } = useQuery<SenderRule[]>(me?.household ? '/rules' : null)
   const [ruleMatch, setRuleMatch] = useState('')
   const [ruleCat, setRuleCat] = useState<Category>('other')
+  const { syncNow } = useSync(false)
+  const justConnected = params.get('connected') === '1'
+
+  // Right after connecting Google, pull the mailbox and calendar without waiting
+  useEffect(() => {
+    if (justConnected) void syncNow()
+  }, [justConnected, syncNow])
 
   if (!me) return null
   const g = me.google
