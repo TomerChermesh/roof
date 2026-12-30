@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { TbArrowLeft, TbArrowRight, TbMail } from 'react-icons/tb'
+import { TbArrowLeft, TbArrowRight } from 'react-icons/tb'
 import type { Dashboard as DashboardData, DueItem, Insight } from '../../shared/types'
 import { InsightCard } from '../components/InsightCard'
+import { MailArt } from '../components/ListIcons'
 import { SwipeRow } from '../components/Swipe'
 import { Amount, Avatar, Card, CategoryIcon, ErrorState, Segmented, Spinner, StatusPill } from '../components/ui'
 import { api, invalidate, setQueryData, useQuery } from '../lib/api'
@@ -131,7 +132,7 @@ export function Dashboard() {
 
       {!connected && (
         <a href="/api/auth/connect?what=gmail,calendar" className="flex min-h-12 items-center gap-3 rounded-[18px] bg-apricot-tint px-4 text-sm">
-          <TbMail size={22} className="shrink-0 text-apricot-ink" aria-hidden="true" />
+          <span className="shrink-0"><MailArt /></span>
           <span className="flex-1 leading-snug">{t('dash.connect')}</span>
           <span className="font-semibold text-pine">{t('dash.connectCta')}</span>
         </a>

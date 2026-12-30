@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { TbDeviceMobileDown } from 'react-icons/tb'
+import { PhoneArt } from './ListIcons'
 import { useI18n } from '../lib/i18n'
 import { Sheet } from './Sheet'
 import { ListRow } from './ui'
@@ -44,7 +44,7 @@ export function InstallRow() {
           } else setIosHelp(true)
         }}
       >
-        <TbDeviceMobileDown size={22} className="text-pine" aria-hidden="true" />
+        <PhoneArt />
         <span className="flex-1">{t('more.install')}</span>
       </ListRow>
       <Sheet open={iosHelp} onClose={() => setIosHelp(false)} title={t('install.title')}>

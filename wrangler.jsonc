@@ -12,6 +12,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "roof", "database_id": "cde01b61-6d0e-42e2-a4fe-67ddfe0ee57b", "migrations_dir": "migrations" }
   ],
+  "kv_namespaces": [{ "binding": "FEEDBACK_KV", "id": "927195bb9dec4a65a2ea42cdf0fc7421" }],
   "services": [{ "binding": "SELF", "service": "roof" }],
   "triggers": { "crons": ["0 * * * *"] },
   "vars": {

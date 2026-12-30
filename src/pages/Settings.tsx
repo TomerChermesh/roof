@@ -1,7 +1,7 @@
 import { ask } from '../lib/confirm'
+import { CalendarArt, MailArt, TrashArt } from '../components/ListIcons'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { TbMail, TbCalendar, TbTrash } from 'react-icons/tb'
 import { CATEGORIES, type Category } from '../../shared/categories'
 import type { SenderRule } from '../../shared/types'
 import { Button, Card, Field, IconButton, Input, PageHeader, SectionTitle, Segmented, Select, StatusPill, Toggle } from '../components/ui'
@@ -58,8 +58,8 @@ export function Settings() {
   }
 
   const services = [
-    { key: 'gmail' as const, icon: TbMail, label: t('set.gmail'), on: g.gmail },
-    { key: 'calendar' as const, icon: TbCalendar, label: t('set.calendar'), on: g.calendar },
+    { key: 'gmail' as const, icon: MailArt, label: t('set.gmail'), on: g.gmail },
+    { key: 'calendar' as const, icon: CalendarArt, label: t('set.calendar'), on: g.calendar },
   ]
 
   return (
@@ -87,7 +87,7 @@ export function Settings() {
         <ul className="divide-y divide-line">
           {services.map(({ key, icon: Icon, label, on }) => (
             <li key={key} className="flex min-h-14 items-center gap-3 py-2">
-              <Icon size={22} className="text-pine" aria-hidden="true" />
+              <Icon />
               <div className="flex-1">
                 <p className="text-[15px]">{label}</p>
                 <StatusPill tone={on ? 'success' : 'muted'}>{on ? t('set.connected') : t('set.notConnected')}</StatusPill>
@@ -180,7 +180,7 @@ export function Settings() {
                       invalidate('/rules')
                     }}
                   >
-                    <TbTrash size={18} />
+                    <TrashArt />
                   </IconButton>
                 </li>
               ))}
