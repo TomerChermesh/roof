@@ -51,3 +51,9 @@ describe('credit notes', () => {
   })
 })
 
+describe('home internet', () => {
+  it('reads a bill with a router as internet', () => {
+    expect(readPdfBill('פרטנר חשבונית חודשית שירותי אינטרנט נתב 110.00 סה"כ לתשלום').category).toBe('internet')
+  })
+})
+

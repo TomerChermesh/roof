@@ -1,3 +1,4 @@
+import { ask } from '../lib/confirm'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { TbMail, TbCalendar, TbTrash } from 'react-icons/tb'
@@ -230,7 +231,7 @@ export function Settings() {
         <Button
           variant="danger"
           onClick={async () => {
-            if (!confirm(t('set.deleteConfirm'))) return
+            if (!(await ask({ title: t('confirm.account.title'), body: t('confirm.account.body'), confirmLabel: t('confirm.account.cta') }))) return
             await api('/account', { method: 'DELETE' })
             clearCache()
             navigate('/login', { replace: true })

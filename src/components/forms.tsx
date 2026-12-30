@@ -1,3 +1,4 @@
+import { ask } from '../lib/confirm'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { CATEGORIES, DEFAULT_FREQUENCY, type Category, type Frequency } from '../../shared/categories'
 import type { Bill, BillStatus, CalendarEvent, FixedExpense, Income, Recurrence, Reminder, Task } from '../../shared/types'
@@ -35,7 +36,9 @@ function FormShell({ onSubmit, children, pending, onDelete, error }: { onSubmit:
             variant="danger"
             disabled={pending}
             onClick={() => {
-              if (confirm(t('common.confirmDelete'))) void onDelete()
+              void ask({ title: t('confirm.delete.title'), body: t('confirm.delete.body'), confirmLabel: t('common.delete') }).then((ok) => {
+                if (ok) void onDelete()
+              })
             }}
           >
             {t('common.delete')}

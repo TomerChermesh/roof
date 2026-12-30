@@ -178,7 +178,7 @@ function categoryForAmbiguous(provider: Provider, subject: string, text: string)
   // Partner, Cellcom and HOT sell both mobile and home internet
   const hay = `${subject} ${text.slice(0, 2000)}`
   if (['partner', 'cellcom', 'hot'].includes(provider.id)) {
-    if (/סיבים|אינטרנט|TV|טלוויזיה|נטפליקס|ראוטר|fiber/i.test(hay)) return 'internet'
+    if (/סיבים|אינטרנט|TV|טלוויזיה|נטפליקס|ראוטר|נתב|fiber/i.test(hay)) return 'internet'
     if (/סלולר|מובייל|נייד|קו\s|mobile/i.test(hay)) return 'phone'
   }
   return provider.category

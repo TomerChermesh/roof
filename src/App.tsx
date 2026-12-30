@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { ConfirmHost } from './components/ConfirmHost'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
 import { ApiError } from './lib/api'
@@ -61,6 +62,7 @@ function NotFound() {
 export default function App() {
   return (
     <I18nProvider>
+      <ConfirmHost />
       <BrowserRouter>
         <Suspense fallback={<Spinner />}>
           <Routes>
