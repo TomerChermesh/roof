@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
 import { ApiError } from './lib/api'
@@ -22,8 +22,10 @@ const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms
 
 function RequireHousehold() {
   const { data, error, loading } = useMe()
+  const { pathname } = useLocation()
   if (loading) return <Spinner />
-  if (error instanceof ApiError && error.status === 401) return <Navigate to="/login" replace />
+  // Signed out, the home page is the public page that explains Roof (Google's reviewers look here)
+  if (error instanceof ApiError && error.status === 401) return pathname === '/' ? <Login /> : <Navigate to="/login" replace />
   if (error || !data) return <Spinner />
   if (!data.household) return <Navigate to="/welcome" replace />
   return <Outlet />

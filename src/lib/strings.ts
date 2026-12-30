@@ -52,6 +52,8 @@ export const he = {
   'login.error.state': 'הכניסה פגה. נסו שוב.',
   'login.error.email': 'צריך חשבון Google עם מייל מאומת.',
   'login.dev': 'כניסת פיתוח עם נתוני דוגמה',
+  'login.data.title': 'מה Roof עושה עם חשבון Google שלכם',
+  'login.data.body': 'אחרי שתאשרו, Roof קורא מ-Gmail רק מיילים של חשבונות וקבלות (חשמל, מים, ארנונה, תקשורת וכו׳) ומ-Google Calendar את האירועים, כדי להציג אותם לבני הבית שלכם. הגישה לקריאה בלבד: Roof לא שולח מיילים, לא מוחק ולא משנה כלום, והמידע לא נמכר ולא משמש לפרסום.',
 
   'welcome.title': 'ברוכים הבאים ל-Roof',
   'welcome.lead': 'תנו שם למשק הבית. אחר כך תוכלו להזמין את מי שגר איתכם.',
@@ -409,6 +411,8 @@ export const en: Record<StringKey, string> = {
   'login.error.state': 'Sign-in expired. Try again.',
   'login.error.email': 'You need a Google account with a verified email.',
   'login.dev': 'Developer sign-in with sample data',
+  'login.data.title': 'What Roof does with your Google account',
+  'login.data.body': 'Once you allow it, Roof reads only bill and receipt emails from Gmail (electricity, water, city tax, phone and so on) and the events in Google Calendar, to show them to your household. Access is read-only: Roof never sends, deletes or changes anything, and the data is never sold or used for ads.',
   'welcome.title': 'Welcome to Roof',
   'welcome.lead': 'Start with a household, then invite the people you live with.',
   'welcome.name': 'Household name',

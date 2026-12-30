@@ -17,6 +17,9 @@ const Ctx = createContext<I18n | null>(null)
 
 function initialLang(): Lang {
   try {
+    // ?lang=en lets a link open a page in English (the privacy policy for reviewers, say)
+    const asked = new URLSearchParams(location.search).get('lang')
+    if (asked === 'he' || asked === 'en') return asked
     const saved = localStorage.getItem('roof-lang')
     if (saved === 'he' || saved === 'en') return saved
   } catch {

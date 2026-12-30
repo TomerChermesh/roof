@@ -91,6 +91,19 @@ export function Login({ invite }: { invite?: boolean }) {
             </ul>
           </figure>
         )}
+        {!invite && (
+          <section className="mt-2 text-sm leading-relaxed text-muted" aria-labelledby="google-data">
+            <h2 id="google-data" className="mb-1 text-[15px] font-semibold text-ink">
+              {t('login.data.title')}
+            </h2>
+            <p>
+              {t('login.data.body')}{' '}
+              <a href="/privacy" className="font-medium text-pine underline">
+                {t('more.privacy')}
+              </a>
+            </p>
+          </section>
+        )}
       </main>
       <Footer />
     </div>
