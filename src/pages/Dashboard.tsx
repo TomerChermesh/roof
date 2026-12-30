@@ -7,7 +7,7 @@ import { SwipeRow } from '../components/Swipe'
 import { Amount, Avatar, Card, CategoryIcon, ErrorState, Segmented, Spinner, StatusPill } from '../components/ui'
 import { api, invalidate, setQueryData, useQuery } from '../lib/api'
 import { cn } from '../lib/cn'
-import { localDateOf, localToday, monthLabel, shortDate, timeLabel } from '../lib/format'
+import { localDateOf, localToday, money, shortDate, timeLabel } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { memberById, useMe } from '../lib/me'
 import { TaskCheck } from './Tasks'
@@ -34,6 +34,29 @@ function SeeAll({ to, what }: { to: string; what: string }) {
 }
 
 type Tab = 'due' | 'tasks' | 'week'
+
+/** The roof from the logo, drawn large and soft: the home screen's picture. */
+function RoofScene() {
+  const bars = [
+    { x: 64, h: 70, fill: 'var(--scene-2)' },
+    { x: 110, h: 98, fill: 'var(--scene-1)' },
+    { x: 156, h: 124, fill: 'var(--apricot)' },
+    { x: 202, h: 98, fill: 'var(--scene-1)' },
+    { x: 248, h: 70, fill: 'var(--scene-2)' },
+  ]
+  return (
+    <svg viewBox="0 0 320 150" className="mt-1 h-[96px] w-full" aria-hidden="true">
+      <rect x="20" y="128" width="280" height="16" rx="8" fill="var(--surface-sunken)" />
+      {bars.map((b) => (
+        <rect key={b.x} x={b.x} y={132 - b.h} width="34" height={b.h} rx="17" fill={b.fill} />
+      ))}
+      <circle cx="173" cy="104" r="6" fill="var(--surface-raised)" />
+      <circle cx="127" cy="94" r="4.5" fill="var(--surface-raised)" opacity="0.85" />
+      <circle cx="219" cy="94" r="4.5" fill="var(--surface-raised)" opacity="0.85" />
+      <circle cx="34" cy="32" r="12" fill="var(--sun)" />
+    </svg>
+  )
+}
 
 export function Dashboard() {
   const { t, lang } = useI18n()
@@ -70,32 +93,41 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-3">
-      <section className="rounded-[26px] bg-pine px-5 pt-4 pb-2 text-on-pine">
-        <p className="text-sm opacity-80">
+      <button type="button" onClick={() => navigate('/money/bills?filter=open')} className="card block w-full p-4 pb-5 text-start">
+        <p className="text-sm text-muted">
           {t(greetingKey())}
-          {firstName && `, ${firstName}`} · {monthLabel(data.month, lang)}
+          {firstName && `, ${firstName}`}
         </p>
-        <button type="button" onClick={() => navigate('/money/bills?filter=open')} className="mt-3 block w-full text-start">
-          <span className="block text-sm opacity-80">{t('dash.openBills')}</span>
-          <Amount whole value={m.openTotal} className="block text-[46px] leading-[52px] font-semibold" />
-          <span className="mt-0.5 block text-sm">
-            {m.overdueCount > 0 ? <span className="font-semibold text-apricot-tint">{t('dash.overdue', { count: m.overdueCount })}</span> : m.openCount === 0 ? t('insight.allPaid') : t('dash.openCount', { count: m.openCount })}
-          </span>
-        </button>
-        <div className="mt-4 grid grid-cols-4 border-t border-on-pine/20">
-          {[
-            { label: t('dash.spent'), value: m.monthSpent, to: '/money/bills' },
-            { label: t('dash.expected'), value: m.monthExpected, to: '/money/fixed' },
-            { label: t('dash.income'), value: m.monthIncome, to: '/money/income' },
-            { label: t('dash.balanceShort'), value: m.monthBalance, to: '/money/stats' },
-          ].map((s, i) => (
-            <Link key={s.label} to={s.to} className={cn('flex min-h-[60px] flex-col justify-center gap-0.5 py-2 text-center', i > 0 && 'border-s border-on-pine/20')}>
-              <span className="truncate text-[11px] opacity-75">{s.label}</span>
-              <Amount whole value={s.value} className="text-[15px] font-medium" />
-            </Link>
-          ))}
-        </div>
-      </section>
+        <RoofScene />
+        <p className="mt-3 text-[18px] leading-snug">
+          {m.overdueCount > 0 ? (
+            <>
+              <b className="font-semibold text-danger">{t(m.overdueCount === 1 ? 'dash.scene.overdueOne' : 'dash.scene.overdue', { count: m.overdueCount })}</b> {t('dash.scene.look')}
+            </>
+          ) : m.openCount > 0 ? (
+            <>
+              <b className="font-semibold text-apricot-ink">{t(m.openCount === 1 ? 'dash.scene.openOne' : 'dash.scene.open', { count: m.openCount })}</b>
+              {', '}
+              {t('dash.scene.total', { amount: money(m.openTotal, lang, 'ILS', true) })}
+            </>
+          ) : (
+            t('dash.scene.calm')
+          )}
+        </p>
+      </button>
+      <div className="grid grid-cols-4 gap-2">
+        {[
+          { label: t('dash.spent'), value: m.monthSpent, to: '/money/bills', bg: 'bg-apricot-tint' },
+          { label: t('dash.expected'), value: m.monthExpected, to: '/money/fixed', bg: 'bg-butter' },
+          { label: t('dash.income'), value: m.monthIncome, to: '/money/income', bg: 'bg-pine-tint' },
+          { label: t('dash.balanceShort'), value: m.monthBalance, to: '/money/stats', bg: 'bg-lavender' },
+        ].map((x) => (
+          <Link key={x.label} to={x.to} className={cn('flex min-h-[64px] flex-col justify-center gap-0.5 rounded-[20px] px-2 py-2.5 text-center', x.bg)}>
+            <span className="truncate text-[11px] text-ink/70">{x.label}</span>
+            <Amount whole value={x.value} className="text-[15px] font-semibold" />
+          </Link>
+        ))}
+      </div>
 
       {!connected && (
         <a href="/api/auth/connect?what=gmail,calendar" className="flex min-h-12 items-center gap-3 rounded-[18px] bg-apricot-tint px-4 text-sm">

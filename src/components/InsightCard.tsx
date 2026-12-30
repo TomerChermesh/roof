@@ -11,9 +11,9 @@ const DOWN = new Set(['insight.categoryDown', 'stats.ins.yearDown', 'stats.ins.y
 
 const TONE_STYLE: Record<Insight['tone'], string> = {
   alert: 'bg-danger-tint',
-  warn: 'bg-warning-tint',
+  warn: 'bg-butter',
   good: 'bg-pine-tint',
-  info: 'bg-apricot-tint',
+  info: 'bg-lavender',
 }
 
 export function InsightCard({ insight }: { insight: Insight }) {
@@ -30,7 +30,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
   }[insight.tone]
   const key = insight.key === 'insight.overdue' && insight.values.count === 1 ? 'insight.overdueOne' : insight.key
   return (
-    <Link to={insight.link} className={cn('flex min-h-[88px] w-[78%] max-w-[300px] shrink-0 snap-start flex-col gap-2 rounded-[16px] p-3.5', TONE_STYLE[insight.tone])}>
+    <Link to={insight.link} className={cn('flex min-h-[88px] w-[78%] max-w-[300px] shrink-0 snap-start flex-col gap-2 rounded-[22px] p-4', TONE_STYLE[insight.tone])}>
       <span aria-hidden="true">{icon}</span>
       <span className="text-[14px] leading-snug">{t(key as never, values)}</span>
     </Link>
