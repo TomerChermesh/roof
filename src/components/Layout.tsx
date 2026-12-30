@@ -12,6 +12,15 @@ import { PullToRefresh } from './PullToRefresh'
 import { RoofGlyph, Wordmark } from './Logo'
 import { Avatar } from './ui'
 
+/** The pastel blob behind the current tab's icon: each tab has its own. */
+const NAV_TINT: Record<string, string> = {
+  '/': 'var(--apricot-tint)',
+  '/money': 'var(--butter)',
+  '/tasks': 'var(--pine-tint)',
+  '/calendar': 'var(--lavender)',
+  '/more': 'var(--sky)',
+}
+
 function agoLabel(iso: string | null, t: ReturnType<typeof useI18n>['t']): string {
   if (!iso) return ''
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso.endsWith('Z') ? iso : iso.replace(' ', 'T') + 'Z')) / 60000))
@@ -102,10 +111,12 @@ export function Layout() {
         <ul className="mx-auto flex max-w-lg">
           {tabs.map(({ to, label, icon: Icon, end }) => (
             <li key={to} className="flex-1">
-              <NavLink to={to} end={end} className={({ isActive }) => cn('flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11px]', isActive ? 'font-semibold text-pine' : 'font-medium text-muted')}>
+              <NavLink to={to} end={end} className={({ isActive }) => cn('flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[11px]', isActive ? 'font-semibold text-ink' : 'font-medium text-muted')}>
                 {({ isActive }) => (
                   <>
-                    <Icon active={isActive} />
+                    <span className="flex h-9 w-14 items-center justify-center rounded-full transition-colors" style={{ background: isActive ? NAV_TINT[to] : 'transparent' }}>
+                      <Icon active={isActive} />
+                    </span>
                     {label}
                   </>
                 )}
