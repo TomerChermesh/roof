@@ -13,13 +13,28 @@ export function RoofGlyph({ size = 28, className }: { size?: number; className?:
   )
 }
 
+/**
+ * "Roof" with the mark's five bars standing over the "oo", like a roof.
+ * Proportions are in em, tuned to Fredoka 600.
+ */
 export function Wordmark({ size = 22 }: { size?: number }) {
+  const w = size * 0.86
+  const h = size * 0.36
+  const heights = [0.36, 0.66, 1, 0.66, 0.36]
+  const gap = w * 0.1
+  const bw = (w - gap * 4) / 5
   return (
-    <span className="inline-flex items-center gap-2" aria-label="Roof">
-      <RoofGlyph size={size * 1.25} />
-      <span className="font-display font-semibold" style={{ fontSize: size }}>
-        Roof
+    <span dir="ltr" className="font-display inline-flex items-baseline font-semibold text-ink" style={{ fontSize: size, lineHeight: 1, letterSpacing: '-0.01em' }} role="img" aria-label="Roof">
+      <span aria-hidden="true">R</span>
+      <span className="relative inline-block" aria-hidden="true">
+        oo
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute left-1/2 -translate-x-1/2" style={{ top: size * 0.3 - h }}>
+          {heights.map((hh, i) => (
+            <rect key={i} x={i * (bw + gap)} y={h - h * hh} width={bw} height={h * hh} rx={bw / 2} fill={i === 2 ? 'var(--apricot)' : 'var(--pine)'} />
+          ))}
+        </svg>
       </span>
+      <span aria-hidden="true">f</span>
     </span>
   )
 }

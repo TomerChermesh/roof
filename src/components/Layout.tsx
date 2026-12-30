@@ -9,7 +9,7 @@ import { useSync } from '../lib/sync'
 import { AddSheet } from './AddSheet'
 import { CalendarIcon, HomeIcon, MoneyIcon, MoreIcon, TasksIcon } from './NavIcons'
 import { PullToRefresh } from './PullToRefresh'
-import { RoofGlyph } from './Logo'
+import { RoofGlyph, Wordmark } from './Logo'
 import { Avatar } from './ui'
 
 function agoLabel(iso: string | null, t: ReturnType<typeof useI18n>['t']): string {
@@ -42,8 +42,8 @@ export function Layout() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col md:flex-row md:gap-6 md:px-4">
       <nav aria-label={t('nav.more')} className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-48 md:shrink-0 md:flex-col md:gap-1 md:py-6">
-        <Link to="/" className="mb-6 px-3">
-          <RoofGlyph size={36} />
+        <Link to="/" className="mb-6 px-3 pt-3">
+          <Wordmark size={30} />
         </Link>
         {tabs.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[12px] px-3 font-medium', isActive ? 'text-pine' : 'text-muted')}>

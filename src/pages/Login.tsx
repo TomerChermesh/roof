@@ -34,8 +34,8 @@ export function Login({ invite }: { invite?: boolean }) {
 
   return (
     <div className="pt-safe mx-auto flex min-h-dvh max-w-md flex-col px-5">
-      <header className="flex h-16 items-center justify-between">
-        <Wordmark size={22} />
+      <header className="flex h-20 items-end justify-between pb-2">
+        <Wordmark size={28} />
         <button type="button" onClick={() => setLang(lang === 'he' ? 'en' : 'he')} className="min-h-10 rounded-full px-3 text-sm font-medium text-muted">
           {lang === 'he' ? 'English' : 'עברית'}
         </button>
