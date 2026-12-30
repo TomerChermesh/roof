@@ -192,7 +192,7 @@ function categoryForAmbiguous(provider: Provider, subject: string, text: string)
  * so the app can read the amount from the attached PDF.
  */
 // Service mail from the same senders: sign-in codes, open requests, change-of-payer notices
-const NOT_A_BILL = /קוד\s*(?:האימות|אימות|הכניסה)|הקוד\s*\d|ישמש\s*אותך\s*בכניסה|נפתחה\s*פני|עדכון\s*בקשה|המשך\s*פני|החלפת\s*(?:משלמים|מחזיקים)|verification\s*code|sign[- ]in\s*code/i
+const NOT_A_BILL = /קוד\s*(?:האימות|אימות|הכניסה)|הקוד\s*\d|ישמש\s*אותך\s*בכניסה|נפתחה\s*פני|עדכון\s*בקשה|המשך\s*פני|החלפת\s*(?:משלמים|מחזיקים)|verification\s*code|sign[- ]in\s*code|דו["״]?ח\s*(?:שנתי|רבעוני|תקופתי)|סוג\s*מסמך|receipt\s+from\s+Apple\s+(?!\.)[A-Z]/i
 
 // Words that follow a city's name in subjects ("עיריית הרצליה קבלת תשלום", "עיריית רעננה מס' ...")
 const AFTER_CITY = /^(?:קבל(?:ה|ת)|מס['׳]?|חשבון|תשלום|ארנונה|שובר|הודעה|אישור|דף|-|–)$/
@@ -208,6 +208,11 @@ export function cityName(s: string): string | null {
     kept.push(w.replace(/[:'׳"]+$/, ''))
   }
   return kept.length ? `${m[1].replace(/\s+/g, ' ')} ${kept.join(' ')}` : null
+}
+
+/** Hides ID numbers that some providers put in subjects ("ת.ז: 123456789"). */
+export function redactIds(s: string): string {
+  return s.replace(/(ת\.?\s*ז\.?|תעודת\s*זהות|ID)(\s*:?\s*)\d{5,9}/gi, '$1$2•••').replace(/\b\d{9}\b/g, '•••')
 }
 
 export function parseEmail(
@@ -257,7 +262,7 @@ export function parseEmail(
     category,
     provider: providerName,
     providerId: provider?.id ?? null,
-    title: email.subject.slice(0, 140),
+    title: redactIds(email.subject).slice(0, 140),
     amount: money?.amount ?? null,
     currency: money?.currency ?? 'ILS',
     issueDate: email.date,
