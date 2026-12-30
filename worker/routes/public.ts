@@ -53,7 +53,7 @@ publicApi.post('/internal/sync-user', async (c) => {
   if (!member) return c.json({ error: 'not_member' }, 404)
   const result = await syncUser(c.env, userId, householdId, depth ? 'backfill' : reason, { calendar: depth === 0 })
   // A long mailbox is read in rounds, each in its own invocation, so none runs out of requests
-  if (result.ok && (result.remaining ?? 0) > 0 && depth < 12) {
+  if (result.ok && (result.remaining ?? 0) > 0 && depth < 20) {
     c.executionCtx.waitUntil(
       c.env.SELF.fetch(`${c.env.APP_URL}/api/internal/sync-user`, {
         method: 'POST',

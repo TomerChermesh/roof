@@ -5,6 +5,7 @@ import { activeInMonth, addDays, addMonthsToMonth, daysBetween, monthsBetween, t
 import type { Dashboard, DueItem, Insight, Stats } from '../../shared/types'
 import type { Env } from '../env'
 import { FIXED_WITH_AVG, MONTHS_PER, toEvent, toFixed, toIncome, toTask } from './mappers'
+import { computeStats, type StatsBill } from '../../shared/stats'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -207,38 +208,20 @@ export function buildInsights(x: InsightInput): Insight[] {
 
 export async function buildStats(env: Env, householdId: string): Promise<Stats> {
   const h = await env.DB.prepare('SELECT timezone FROM households WHERE id = ?').bind(householdId).first<{ timezone: string }>()
-  const month = todayIn(h?.timezone ?? 'Asia/Jerusalem').slice(0, 7)
-  const from = addMonthsToMonth(month, -11)
-  const [rows, fixedRows] = await env.DB.batch([
+  const today = todayIn(h?.timezone ?? 'Asia/Jerusalem')
+  const from = addMonthsToMonth(today.slice(0, 7), -23)
+  const [rows, fixedRows, first] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT substr(issue_date,1,7) AS month, category, SUM(amount) AS total FROM bills
-       WHERE household_id = ? AND currency = 'ILS' AND substr(issue_date,1,7) >= ? GROUP BY 1, 2`,
+      `SELECT issue_date, category, provider, amount FROM bills
+       WHERE household_id = ? AND currency = 'ILS' AND amount > 0 AND amount_status IN ('ok','guess') AND substr(issue_date,1,7) >= ?
+       ORDER BY issue_date`,
     ).bind(householdId, from),
     env.DB.prepare(FIXED_WITH_AVG + ' AND f.active = 1').bind(householdId),
+    env.DB.prepare(`SELECT MIN(issue_date) AS d FROM bills WHERE household_id = ? AND amount > 0`).bind(householdId),
   ])
-  const months: Stats['months'] = []
-  for (let i = 0; i < 12; i++) months.push({ month: addMonthsToMonth(from, i), total: 0, byCategory: {} })
-  const catTotals = new Map<Category, { total: number; last: number; lastMonth: string }>()
-  for (const r of rows.results as { month: string; category: Category; total: number }[]) {
-    const m = months.find((x) => x.month === r.month)
-    if (!m) continue
-    m.total += r.total
-    m.byCategory[r.category] = (m.byCategory[r.category] ?? 0) + r.total
-    const c = catTotals.get(r.category) ?? { total: 0, last: 0, lastMonth: '' }
-    c.total += r.total
-    if (r.month >= c.lastMonth) {
-      c.last = r.total
-      c.lastMonth = r.month
-    }
-    catTotals.set(r.category, c)
-  }
-  const activeMonths = Math.max(1, months.filter((m) => m.total > 0).length)
   const fixed = (fixedRows.results as any[]).map(toFixed)
-  return {
-    months,
-    categories: [...catTotals.entries()]
-      .map(([category, c]) => ({ category, total: c.total, average: Math.round(c.total / activeMonths), last: c.last }))
-      .sort((a, b) => b.total - a.total),
+  return computeStats(rows.results as StatsBill[], today, {
     yearSubscriptions: fixed.filter((f) => f.category === 'cloud').reduce((s, f) => s + f.monthlyAmount * 12, 0),
-  }
+    firstDate: (first.results[0] as { d: string | null } | undefined)?.d ?? null,
+  })
 }

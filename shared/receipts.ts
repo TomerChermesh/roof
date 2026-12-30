@@ -39,6 +39,7 @@ const QUOTE = `["״'׳]?`
 const AMOUNT_LABELS = [
   `סה${QUOTE}כ\\s*לתשלום`,
   `סכום\\s*(?:ה)?לתשלום`,
+  `סכום\\s*ששולם`,
   `הסכום\\s*לתשלום`,
   `סכום\\s*(?:ה)?חיוב`,
   `סה${QUOTE}כ\\s*(?:לחיוב|חיוב)`,
@@ -190,15 +191,24 @@ function categoryForAmbiguous(provider: Provider, subject: string, text: string)
  * With hasPdf, a bill whose amount isn't in the email body is still returned, with amount null,
  * so the app can read the amount from the attached PDF.
  */
-export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = [], opts: { hasPdf?: boolean } = {}): ParsedBill | null {
+// Service mail from the same senders: sign-in codes, open requests, change-of-payer notices
+const NOT_A_BILL = /קוד\s*(?:האימות|אימות|הכניסה)|הקוד\s*\d|ישמש\s*אותך\s*בכניסה|נפתחה\s*פני|עדכון\s*בקשה|המשך\s*פני|החלפת\s*(?:משלמים|מחזיקים)|verification\s*code|sign[- ]in\s*code/i
+
+export function parseEmail(
+  email: EmailInput,
+  rules: SenderRuleInput[] = [],
+  opts: { hasPdf?: boolean; labelCategory?: Category | null } = {},
+): ParsedBill | null {
   const text = email.text
+  if (NOT_A_BILL.test(`${email.subject} ${text.slice(0, 600)}`)) return null
   const provider = findProvider(email.from, email.subject)
+  const labelled = opts.labelCategory ?? null
   const rule = rules.find((r) => {
     const m = r.match.toLowerCase().trim()
     return m.length > 1 && (email.from.toLowerCase().includes(m) || email.subject.toLowerCase().includes(m))
   })
-  if (!provider && !rule) return null
-  if (!rule && !looksLikeBill(email.subject, text, provider)) return null
+  if (!provider && !rule && !labelled) return null
+  if (!rule && !labelled && !looksLikeBill(email.subject, text, provider)) return null
 
   const money = extractAmount(`${email.subject}\n${text}`)
   if (!money && !opts.hasPdf) return null
@@ -213,14 +223,15 @@ export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = [], opt
   // Subscriptions bill the card on file: a receipt with no due date is already paid
   else if (!dueDate && provider?.category === 'cloud') status = 'paid'
 
-  let category = rule?.category ?? (provider ? categoryForAmbiguous(provider, email.subject, text) : 'other')
+  // The user's own filing wins over a guess from the sender
+  let category = rule?.category ?? labelled ?? (provider ? categoryForAmbiguous(provider, email.subject, text) : 'other')
   let providerName = provider?.he ?? (senderParts(email.from).name || senderParts(email.from).domain || 'לא ידוע')
   if (provider?.id === 'paybill') {
     // "שולם לרשות: עיריית הוד השרון · סוג תשלום: מים"
     const authority = text.match(/שולם\s*לרשות\s*:?\s*([^\n\t|]{3,40})/)?.[1]?.trim()
     const kind = text.match(/סוג\s*תשלום\s*:?\s*([^\n\t|]{2,30})/)?.[1] ?? ''
     if (authority) providerName = authority
-    if (/מים|ביוב/.test(kind)) category = 'water'
+    if (/מים|ביוב/.test(kind) && !rule) category = 'water'
   } else if (provider?.category === 'arnona') {
     const city = `${senderParts(email.from).name} ${email.subject}`.match(/(עיריית|מועצה\s*(?:מקומית|אזורית))\s+[^\s|,]+(?:\s+[^\s|,]+)?/)?.[0]
     if (city) providerName = city.trim()
@@ -242,7 +253,7 @@ export function parseEmail(email: EmailInput, rules: SenderRuleInput[] = [], opt
 }
 
 /** The Gmail search that finds likely bills and receipts. */
-export function gmailQuery(sinceDays: number, rules: SenderRuleInput[] = []): string {
+export function gmailQuery(sinceDays: number, rules: SenderRuleInput[] = [], labels: string[] = []): string {
   const domains = [...new Set(PROVIDERS.flatMap((p) => p.domains))]
   const fromPart = domains.map((d) => `from:${d}`).join(' OR ')
   const words = [...new Set(PROVIDERS.flatMap((p) => p.keywords).filter((k) => k.length > 2 && (/[\u0590-\u05FF]/.test(k) || k.includes(' '))))].map((w) => (w.includes(' ') ? `"${w}"` : w)).join(' OR ')
@@ -250,6 +261,6 @@ export function gmailQuery(sinceDays: number, rules: SenderRuleInput[] = []): st
     .map((r) => r.match.trim())
     .filter((m) => m.length > 1)
     .map((m) => (m.includes('@') || m.includes('.') ? `from:${m}` : `"${m.replace(/"/g, '')}"`))
-  const any = [fromPart, `subject:(${words})`, ...ruleParts].join(' OR ')
+  const any = [fromPart, `subject:(${words})`, ...ruleParts, ...labels].join(' OR ')
   return `newer_than:${sinceDays}d -category:promotions -in:chats (${any})`
 }

@@ -41,6 +41,11 @@ export default {
       const recent = h.last_sync_at && Date.now() - Date.parse(h.last_sync_at + 'Z') < 50 * 60_000
       return hourIn(h.timezone) === h.sync_hour && !recent
     })
-    ctx.waitUntil(Promise.allSettled(due.map((h) => syncHousehold(env, h.id, 'daily'))))
+    // A mailbox still being read (first sync, long history) carries on every hour until done
+    const backlog = await env.DB.prepare(
+      'SELECT DISTINCT m.household_id AS id FROM user_prefs p JOIN members m ON m.user_id = p.user_id WHERE p.gmail_backlog = 1',
+    ).all<{ id: string }>()
+    const ids = new Set([...due.map((h) => h.id), ...backlog.results.map((r) => r.id)])
+    ctx.waitUntil(Promise.allSettled([...ids].map((id) => syncHousehold(env, id, due.some((h) => h.id === id) ? 'daily' : 'backfill'))))
   },
 } satisfies ExportedHandler<Env>

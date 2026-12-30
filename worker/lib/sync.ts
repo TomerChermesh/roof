@@ -7,10 +7,13 @@ import { addDays, todayIn } from '../../shared/dates'
 import type { SyncResult } from '../../shared/types'
 import type { Env } from '../env'
 import { newId } from './crypto'
-import { accessTokenFor, calendarEvents, GoogleAuthError, gmailGet, gmailSearch, messageParts, SCOPES } from './google'
+import { accessTokenFor, calendarEvents, GoogleAuthError, gmailGet, gmailLabels, gmailSearch, messageParts, SCOPES } from './google'
+import { labelCategory, labelQuery } from '../../shared/labels'
 import { gmailQuery, htmlToText, parseEmail, type ParsedBill } from '../../shared/receipts'
 
 const MAX_MESSAGES_PER_RUN = 30
+/** How far back the first sync reads, so stats start with real history. */
+const FIRST_SYNC_DAYS = 730
 
 interface Prefs {
   gmail_enabled: number
@@ -61,8 +64,17 @@ async function syncGmail(env: Env, token: string, userId: string, householdId: s
   const today = todayIn(tz)
   const since = prefs.last_gmail_sync_at
     ? Math.max(3, Math.ceil((Date.now() - Date.parse(prefs.last_gmail_sync_at + 'Z')) / 86400000) + 2)
-    : 180
-  const ids = await gmailSearch(token, gmailQuery(Math.min(since, 365), rules), 200)
+    : FIRST_SYNC_DAYS
+  // Labels named after a category ("Home/Arnona", "חשמל") bring in and classify the mail filed there
+  const labelCats = new Map<string, Category>()
+  const labelTerms: string[] = []
+  for (const l of await gmailLabels(token)) {
+    const cat = l.type === 'user' ? labelCategory(l.name) : null
+    if (!cat) continue
+    labelCats.set(l.id, cat)
+    labelTerms.push(labelQuery(l.name))
+  }
+  const ids = await gmailSearch(token, gmailQuery(Math.min(since, FIRST_SYNC_DAYS), rules, labelTerms.slice(0, 20)), 500)
   if (ids.length === 0) return { added: 0, remaining: 0 }
 
   const seen = new Set<string>()
@@ -82,7 +94,8 @@ async function syncGmail(env: Env, token: string, userId: string, householdId: s
     const parts = messageParts(msg)
     const date = todayIn(tz, new Date(Number(msg.internalDate)))
     const text = parts.plain.trim() ? parts.plain : htmlToText(parts.html)
-    const bill = parseEmail({ from: parts.from, subject: parts.subject, text, date: date > today ? today : date }, rules, { hasPdf: Boolean(parts.pdfId) })
+    const labelled = (msg.labelIds ?? []).map((l) => labelCats.get(l)).find(Boolean) ?? null
+    const bill = parseEmail({ from: parts.from, subject: parts.subject, text, date: date > today ? today : date }, rules, { hasPdf: Boolean(parts.pdfId), labelCategory: labelled })
     const stmts = [env.DB.prepare('INSERT OR IGNORE INTO gmail_seen (household_id, message_id) VALUES (?, ?)').bind(householdId, id)]
     const settled = bill && bill.amount !== null && bill.status === 'paid' && (await settleMatchingBill(env, householdId, { category: bill.category, amount: bill.amount, issueDate: bill.issueDate }))
     if (bill && !settled) {
@@ -170,7 +183,13 @@ export async function syncUser(env: Env, userId: string, householdId: string, re
       const g = await syncGmail(env, token, userId, householdId, prefs, household.timezone)
       result.billsAdded = g.added
       result.remaining = g.remaining
-      await env.DB.prepare(`UPDATE user_prefs SET last_gmail_sync_at = datetime('now') WHERE user_id = ?`).bind(userId).run()
+      // Move the window forward only once everything in it has been read; until then the
+      // backlog flag lets the next round (or the hourly job) carry on from the same window
+      await env.DB.prepare(
+        g.remaining > 0
+          ? 'UPDATE user_prefs SET gmail_backlog = 1 WHERE user_id = ?'
+          : `UPDATE user_prefs SET last_gmail_sync_at = datetime('now'), gmail_backlog = 0 WHERE user_id = ?`,
+      ).bind(userId).run()
     }
     if (opts.calendar !== false && prefs.calendar_enabled && scopes.includes(SCOPES.calendar)) {
       result.eventsSynced = await syncCalendar(env, token, userId, householdId, prefs)
