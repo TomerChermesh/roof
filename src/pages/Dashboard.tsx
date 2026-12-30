@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { TbAlertTriangle, TbArrowLeft, TbArrowRight, TbBulb, TbCircleCheck, TbMail, TbTrendingDown, TbTrendingUp } from 'react-icons/tb'
-import type { Category } from '../../shared/categories'
+import { TbArrowLeft, TbArrowRight, TbMail } from 'react-icons/tb'
 import type { Dashboard as DashboardData, DueItem, Insight } from '../../shared/types'
+import { InsightCard } from '../components/InsightCard'
 import { SwipeRow } from '../components/Swipe'
 import { Amount, Avatar, Card, CategoryIcon, ErrorState, Segmented, Spinner, StatusPill } from '../components/ui'
 import { api, invalidate, setQueryData, useQuery } from '../lib/api'
 import { cn } from '../lib/cn'
-import { localDateOf, localToday, money, monthLabel, shortDate, timeLabel } from '../lib/format'
+import { localDateOf, localToday, monthLabel, shortDate, timeLabel } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { memberById, useMe } from '../lib/me'
 import { TaskCheck } from './Tasks'
@@ -29,34 +29,6 @@ function SeeAll({ to, what }: { to: string; what: string }) {
     <Link to={to} className="flex min-h-11 items-center justify-center gap-1 border-t border-line text-sm font-medium text-pine">
       {t('common.seeAll', { what })}
       <Arrow size={16} aria-hidden="true" />
-    </Link>
-  )
-}
-
-const TONE_STYLE: Record<Insight['tone'], string> = {
-  alert: 'bg-danger-tint',
-  warn: 'bg-warning-tint',
-  good: 'bg-pine-tint',
-  info: 'bg-apricot-tint',
-}
-
-function InsightCard({ insight }: { insight: Insight }) {
-  const { t, cat, lang } = useI18n()
-  const values: Record<string, string | number> = { ...insight.values }
-  if (typeof values.amount === 'number') values.amount = money(values.amount, lang, 'ILS', true)
-  if (typeof values.category === 'string') values.category = cat(values.category as Category)
-  if (typeof values.month === 'string' && /^\d{4}-\d{2}$/.test(values.month)) values.month = monthLabel(values.month, lang)
-  const icon = {
-    alert: <TbAlertTriangle className="text-danger" size={22} />,
-    warn: insight.key === 'insight.categoryUp' ? <TbTrendingUp className="text-warning" size={22} /> : <TbAlertTriangle className="text-warning" size={22} />,
-    good: insight.key === 'insight.categoryDown' ? <TbTrendingDown className="text-success" size={22} /> : <TbCircleCheck className="text-success" size={22} />,
-    info: <TbBulb className="text-apricot-ink" size={22} />,
-  }[insight.tone]
-  const key = insight.key === 'insight.overdue' && insight.values.count === 1 ? 'insight.overdueOne' : insight.key
-  return (
-    <Link to={insight.link} className={cn('flex min-h-[88px] w-[78%] max-w-[300px] shrink-0 snap-start flex-col gap-2 rounded-[16px] p-3.5', TONE_STYLE[insight.tone])}>
-      <span aria-hidden="true">{icon}</span>
-      <span className="text-[14px] leading-snug">{t(key as never, values)}</span>
     </Link>
   )
 }

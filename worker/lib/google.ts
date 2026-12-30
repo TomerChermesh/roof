@@ -140,6 +140,7 @@ interface GmailPart {
 export interface GmailMessage {
   id: string
   internalDate: string
+  labelIds?: string[]
   payload: GmailPart
 }
 
@@ -154,6 +155,11 @@ export async function gmailSearch(token: string, q: string, max = 60): Promise<s
     page = res.nextPageToken
   } while (page && ids.length < max)
   return ids
+}
+
+export async function gmailLabels(token: string): Promise<{ id: string; name: string; type: string }[]> {
+  const res = await gapi<{ labels?: { id: string; name: string; type: string }[] }>(token, 'https://gmail.googleapis.com/gmail/v1/users/me/labels')
+  return res.labels ?? []
 }
 
 export async function gmailGet(token: string, id: string): Promise<GmailMessage> {

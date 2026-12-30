@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { TbCash, TbExternalLink, TbFileTypePdf, TbMail, TbReceipt, TbRepeat } from 'react-icons/tb'
 import { CATEGORIES, type Category } from '../../shared/categories'
-import type { Bill, FixedExpense, Income, Stats as StatsData } from '../../shared/types'
+import type { Bill, FixedExpense, Income, Stats as StatsData, StatsPoint } from '../../shared/types'
+import { InsightStrip } from '../components/InsightCard'
 import { BillForm, FixedForm, IncomeForm } from '../components/forms'
 import { Sheet } from '../components/Sheet'
 import { SwipeRow } from '../components/Swipe'
@@ -396,37 +397,60 @@ function IncomeList() {
 
 // ---------- Stats ----------
 
+type Range = 6 | 12 | 24
+
 function Stats() {
   const { t, lang, cat } = useI18n()
   const [params] = useSearchParams()
   const { data, error, loading, refresh } = useQuery<StatsData>('/stats')
   const [focus, setFocus] = useState<Category | null>((params.get('category') as Category) ?? null)
+  const [range, setRange] = useState<Range>(12)
   const [picked, setPicked] = useState<string | null>(null)
 
   if (loading) return <Spinner label={t('common.loading')} />
   if (error || !data) return <ErrorState onRetry={refresh} />
   if (data.categories.length === 0) return <Empty>{t('stats.empty')}</Empty>
 
-  const values = data.months.map((m) => (focus ? (m.byCategory[focus] ?? 0) : m.total))
+  // Offer two years only once there is more than one
+  const longHistory = data.firstMonth !== null && data.firstMonth < data.months[12].month
+  const ranges: Range[] = longHistory ? [6, 12, 24] : [6, 12]
+  const shown = data.months.slice(-(longHistory ? range : Math.min(range, 12)))
+  const values = shown.map((m) => (focus ? (m.byCategory[focus] ?? 0) : m.total))
   const max = Math.max(1, ...values)
-  const grand = data.categories.reduce((s, c) => s + c.total, 0)
-  const pickedMonth = data.months.find((m) => m.month === picked) ?? data.months[data.months.length - 1]
+  const pickedMonth = shown.find((m) => m.month === picked) ?? shown[shown.length - 1]
   const pickedValue = focus ? (pickedMonth.byCategory[focus] ?? 0) : pickedMonth.total
+  const rangeTotal = values.reduce((s, v) => s + v, 0)
+  const order = data.categories.map((c) => c.category)
+  const grand = data.categories.reduce((s, c) => s + c.total, 0)
+  const insights = focus ? data.insights.filter((i) => i.values.category === focus || !i.values.category) : data.insights
 
   return (
     <div className="flex flex-col gap-4">
+      <InsightStrip insights={insights} />
+
       <Card>
-        <div className="mb-3 flex items-baseline justify-between gap-2">
-          <h2 className="text-[17px] font-semibold">{focus ? cat(focus) : t('stats.year')}</h2>
+        <div className="mb-1 flex items-start justify-between gap-2">
+          <div>
+            <h2 className="font-display text-[18px] font-semibold">{focus ? cat(focus) : t('stats.title')}</h2>
+            <p className="text-xs text-muted">{t('stats.rangeTotal', { amount: money(rangeTotal, lang, 'ILS', true) })}</p>
+          </div>
           <div className="text-end">
-            <p className="text-xs text-muted">{t('stats.monthTotal', { month: monthLabel(pickedMonth.month, lang, 'short') })}</p>
-            <Amount whole value={pickedValue} className="text-[17px] font-semibold" />
+            <p className="text-xs text-muted">{monthLabel(pickedMonth.month, lang)}</p>
+            <Amount whole value={pickedValue} className="text-[18px] font-semibold" />
           </div>
         </div>
-        <div className="flex h-40 items-end gap-1.5" dir="ltr" role="list" aria-label={t('stats.year')}>
-          {data.months.map((m, i) => {
+        <div className="mb-3 flex gap-1.5" role="group" aria-label={t('stats.range')}>
+          {ranges.map((r) => (
+            <Chip key={r} active={range === r || (!longHistory && r === 12 && range === 24)} onClick={() => setRange(r)}>
+              {t('stats.months', { n: r })}
+            </Chip>
+          ))}
+        </div>
+        <div className={cn('flex h-40 items-end', shown.length > 12 ? 'gap-[3px]' : 'gap-1.5')} dir="ltr" role="list" aria-label={t('stats.title')}>
+          {shown.map((m, i) => {
             const v = values[i]
             const active = m.month === pickedMonth.month
+            const parts = focus ? [[focus, v] as const] : order.map((c) => [c, m.byCategory[c] ?? 0] as const).filter(([, x]) => x > 0)
             return (
               <button
                 key={m.month}
@@ -434,22 +458,42 @@ function Stats() {
                 role="listitem"
                 onClick={() => setPicked(m.month)}
                 aria-label={`${monthLabel(m.month, lang)}: ${money(v, lang)}`}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
               >
                 <span
-                  className="w-full rounded-full transition-[height]"
-                  style={{ height: `${Math.max(v ? 4 : 2, (v / max) * 100)}%`, background: active ? 'var(--apricot)' : focus ? `var(--cat-${focus})` : 'var(--pine)', opacity: active ? 1 : 0.85 }}
-                />
-                <span className={cn('text-[10px]', active ? 'font-semibold text-ink' : 'text-muted')}>{monthLabel(m.month, lang, 'short').slice(0, 3)}</span>
+                  className={cn('flex w-full flex-col-reverse overflow-hidden rounded-[6px] transition-[height]', active ? 'opacity-100 ring-2 ring-apricot ring-offset-1 ring-offset-raised' : 'opacity-85')}
+                  style={{ height: `${Math.max(v ? 4 : 2, (v / max) * 100)}%`, background: v ? undefined : 'var(--line)' }}
+                >
+                  {parts.map(([c, x]) => (
+                    <span key={c} style={{ flexBasis: `${(x / Math.max(1, v)) * 100}%`, background: `var(--cat-${c})` }} />
+                  ))}
+                </span>
+                <span className={cn('text-[10px]', active ? 'font-semibold text-ink' : 'text-muted', shown.length > 12 && i % 2 === 1 && 'invisible')}>
+                  {monthLabel(m.month, lang, 'short').slice(0, 3)}
+                </span>
               </button>
             )
           })}
         </div>
+        {!focus && pickedValue > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+            {order
+              .filter((c) => pickedMonth.byCategory[c])
+              .map((c) => (
+                <li key={c} className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full" style={{ background: `var(--cat-${c})` }} aria-hidden="true" />
+                  {cat(c)} {money(pickedMonth.byCategory[c] ?? 0, lang, 'ILS', true)}
+                </li>
+              ))}
+          </ul>
+        )}
       </Card>
+
+      {focus && <BillByBill category={focus} points={data.series[focus] ?? []} yoy={data.categories.find((c) => c.category === focus)?.yoyPct ?? null} />}
 
       <Card className="px-0">
         <div className="mb-1 flex items-center justify-between px-4">
-          <h2 className="text-[17px] font-semibold">{t('stats.byCategory')}</h2>
+          <h2 className="font-display text-[17px] font-semibold">{t('stats.byCategory')}</h2>
           {focus && (
             <button type="button" className="text-sm font-medium text-pine" onClick={() => setFocus(null)}>
               {t('common.all')}
@@ -463,13 +507,18 @@ function Stats() {
                 <div className="flex items-center gap-3">
                   <CategoryIcon category={c.category} size={32} />
                   <span className="flex-1 text-[15px] font-medium">{cat(c.category)}</span>
+                  {c.yoyPct !== null && Math.abs(c.yoyPct) >= 5 && (
+                    <span className={cn('text-xs font-semibold', c.yoyPct > 0 ? 'text-warning' : 'text-success')} title={t('stats.vsYear')}>
+                      {c.yoyPct > 0 ? '▲' : '▼'} {Math.abs(c.yoyPct)}%
+                    </span>
+                  )}
                   <Amount whole value={c.total} className="text-[15px] font-semibold" />
                 </div>
                 <div className="ms-11 h-1.5 overflow-hidden rounded-full bg-sunken">
                   <div className="h-full rounded-full" style={{ width: `${(c.total / grand) * 100}%`, background: `var(--cat-${c.category})` }} />
                 </div>
                 <p className="ms-11 text-xs text-muted">
-                  {t('stats.avg')} {money(c.average, lang, 'ILS', true)} · {t('stats.last')} {money(c.last, lang, 'ILS', true)}
+                  {t('stats.avg')} {money(c.average, lang, 'ILS', true)} · {t('stats.last')} {money(c.last, lang, 'ILS', true)} · {t('stats.count', { count: c.count })}
                 </p>
               </button>
             </li>
@@ -484,5 +533,53 @@ function Stats() {
         </Card>
       )}
     </div>
+  )
+}
+
+/** Each bill of one category in order, against its own average: the way a bill's trend is read. */
+function BillByBill({ category, points, yoy }: { category: Category; points: StatsPoint[]; yoy: number | null }) {
+  const { t, lang } = useI18n()
+  const recent = points.slice(-12)
+  if (recent.length < 2) return null
+  const amounts = recent.map((p) => p.amount)
+  const avg = amounts.reduce((s, a) => s + a, 0) / amounts.length
+  const max = Math.max(...amounts)
+  const high = recent.reduce((a, b) => (b.amount > a.amount ? b : a))
+  const low = recent.reduce((a, b) => (b.amount < a.amount ? b : a))
+  return (
+    <Card>
+      <h2 className="mb-3 font-display text-[17px] font-semibold">{t('stats.perBill')}</h2>
+      <div className="relative flex h-32 items-end gap-1.5" dir="ltr">
+        <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60" style={{ bottom: `calc(${(avg / max) * 100}% * (128 - 18) / 128 + 18px)` }} aria-hidden="true" />
+        {recent.map((p) => (
+          <div key={p.date + p.amount} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${shortDate(p.date, lang, t)} · ${money(p.amount, lang)}`}>
+            <span className="w-full rounded-[6px]" style={{ height: `calc(${(p.amount / max) * 100}% - 18px)`, minHeight: 4, background: `var(--cat-${category})` }} />
+            <span className="text-[10px] text-muted">{monthLabel(p.date.slice(0, 7), lang, 'short').slice(0, 3)}</span>
+          </div>
+        ))}
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <div>
+          <dt className="text-xs text-muted">{t('stats.avgBill')}</dt>
+          <dd className="font-semibold">{money(Math.round(avg), lang, 'ILS', true)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">{t('stats.vsYear')}</dt>
+          <dd className={cn('font-semibold', yoy !== null && (yoy > 0 ? 'text-warning' : 'text-success'))}>{yoy === null ? '—' : `${yoy > 0 ? '+' : ''}${yoy}%`}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">{t('stats.high')}</dt>
+          <dd className="font-semibold">
+            {money(high.amount, lang, 'ILS', true)} <span className="text-xs font-normal text-muted">{monthLabel(high.date.slice(0, 7), lang, 'short')}</span>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">{t('stats.low')}</dt>
+          <dd className="font-semibold">
+            {money(low.amount, lang, 'ILS', true)} <span className="text-xs font-normal text-muted">{monthLabel(low.date.slice(0, 7), lang, 'short')}</span>
+          </dd>
+        </div>
+      </dl>
+    </Card>
   )
 }

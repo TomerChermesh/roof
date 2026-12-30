@@ -10,6 +10,7 @@ export const CATEGORIES = [
   'cloud',
   'rent',
   'insurance',
+  'committee',
   'other',
 ] as const
 
@@ -25,6 +26,7 @@ export const CATEGORY_LABELS: Record<Category, { he: string; en: string }> = {
   cloud: { he: 'ענן ומנויים', en: 'Cloud & subscriptions' },
   rent: { he: 'שכר דירה / משכנתא', en: 'Rent / mortgage' },
   insurance: { he: 'ביטוחים', en: 'Insurance' },
+  committee: { he: 'ועד בית', en: 'Building committee' },
   other: { he: 'אחר', en: 'Other' },
 }
 
@@ -39,6 +41,7 @@ export const DEFAULT_FREQUENCY: Record<Category, Frequency> = {
   cloud: 'monthly',
   rent: 'monthly',
   insurance: 'monthly',
+  committee: 'monthly',
   other: 'monthly',
 }
 
@@ -59,9 +62,10 @@ export const PROVIDERS: Provider[] = [
   { id: 'iec', he: 'חברת החשמל', en: 'Israel Electric', category: 'electricity', domains: ['iec.co.il'], keywords: ['חברת החשמל', 'חשבון חשמל'] },
   { id: 'electra-power', he: 'אלקטרה פאוור', en: 'Electra Power', category: 'electricity', domains: ['electra-power.co.il'], keywords: ['אלקטרה פאוור'] },
   { id: 'cellcom-energy', he: 'סלקום אנרגיה', en: 'Cellcom Energy', category: 'electricity', domains: ['cellcom-energy.co.il'], keywords: ['סלקום אנרגיה'] },
-  { id: 'water', he: 'תאגיד המים', en: 'Water utility', category: 'water', domains: ['meyavivim.co.il', 'hagihon.co.il', 'mei-ramat-gan.co.il', 'meisheva.co.il', 'mniv.co.il', 'meicarmel.co.il', 'mei-netanya.co.il', 'einafek.co.il', 'mei-raanana.co.il', 'meyhrz.co.il', 'mei-modiin.co.il', 'palgey-maim.co.il'], keywords: ['תאגיד המים', 'מי אביבים', 'הגיחון', 'מי רמת גן', 'מי שבע', 'מניב ראשון', 'מי כרמל', 'מי נתניה', 'עין אפק', 'מי רעננה', 'מי הרצליה', 'פלגי מוצקין', 'חשבון מים', 'חשבון המים'] },
-  { id: 'arnona', he: 'הרשות המקומית', en: 'Municipality', category: 'arnona', domains: ['muni.il', 'tel-aviv.gov.il', 'citypay.co.il', 'mast.co.il', 'cityin.co.il'], keywords: ['ארנונה', 'עיריית', 'מועצה מקומית', 'מועצה אזורית'] },
+  { id: 'water', he: 'תאגיד המים', en: 'Water utility', category: 'water', domains: ['meyavivim.co.il', 'hagihon.co.il', 'mei-ramat-gan.co.il', 'meisheva.co.il', 'mniv.co.il', 'meicarmel.co.il', 'mei-netanya.co.il', 'einafek.co.il', 'mei-raanana.co.il', 'meyhrz.co.il', 'mei-modiin.co.il', 'palgey-maim.co.il', 'mayawater.co.il'], keywords: ['תאגיד המים', 'מי אביבים', 'הגיחון', 'מי רמת גן', 'מי שבע', 'מניב ראשון', 'מי כרמל', 'מי נתניה', 'עין אפק', 'מי רעננה', 'מי הרצליה', 'מי הוד השרון', 'פלגי מוצקין', 'חשבון מים', 'חשבון המים'] },
+  { id: 'arnona', he: 'הרשות המקומית', en: 'Municipality', category: 'arnona', domains: ['muni.il', 'tel-aviv.gov.il', 'citypay.co.il', 'mast.co.il', 'cityin.co.il', 'hod-hasharon-mail.org.il', 'orda.co.il', 'mgrp.co.il'], keywords: ['ארנונה', 'עיריית', 'מועצה מקומית', 'מועצה אזורית'] },
   { id: 'paybill', he: 'תשלום לרשות המקומית', en: 'Municipal payment', category: 'arnona', domains: ['milgam.co.il', 'paybill.co.il'], keywords: [] },
+  { id: 'committee', he: 'ועד הבית', en: 'Building committee', category: 'committee', domains: ['build-app.co.il', 'iyuvalim.co.il'], keywords: ['ועד הבית', 'דמי ועד', 'דמי וועד', 'ועד בית'] },
   { id: 'supergas', he: 'סופרגז', en: 'Supergas', category: 'gas', domains: ['supergas.co.il'], keywords: ['סופרגז'] },
   { id: 'amisragas', he: 'אמישראגז', en: 'Amisragas', category: 'gas', domains: ['amisragas.co.il'], keywords: ['אמישראגז'] },
   { id: 'pazgas', he: 'פזגז', en: 'Pazgas', category: 'gas', domains: ['pazgas.co.il'], keywords: ['פזגז'] },

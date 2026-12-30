@@ -11,11 +11,13 @@ async function resolvePending(): Promise<void> {
   running = true
   try {
     const bills = await api<Bill[]>('/bills')
-    const pending = bills.filter((b) => b.amountStatus === 'pending' && b.hasPdf && !tried.has(b.id)).slice(0, 12)
+    const pending = bills.filter((b) => b.amountStatus === 'pending' && b.hasPdf && !tried.has(b.id)).slice(0, 80)
     if (!pending.length) return
     const { readBillPdf } = await import('./pdfRead')
-    for (const b of pending) {
+    for (const [i, b] of pending.entries()) {
       tried.add(b.id)
+      // Show progress on long histories instead of waiting for all of them
+      if (i > 0 && i % 10 === 0) invalidate('/bills', '/dashboard', '/fixed', '/stats')
       try {
         const res = await fetch(`/api/bills/${b.id}/pdf`, { credentials: 'same-origin' })
         if (!res.ok) continue

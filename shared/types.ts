@@ -151,10 +151,23 @@ export interface Dashboard {
   allClear: boolean
 }
 
+export interface StatsPoint {
+  date: string
+  amount: number
+  provider: string
+}
+
 export interface Stats {
+  /** The last 24 months, oldest first. Amounts in agorot, ILS bills with a known amount. */
   months: { month: string; total: number; byCategory: Partial<Record<Category, number>> }[]
-  categories: { category: Category; total: number; average: number; last: number }[]
+  /** Totals over the last 12 months. */
+  categories: { category: Category; total: number; average: number; last: number; count: number; yoyPct: number | null }[]
+  /** Every bill of each category over the last 24 months, oldest first. */
+  series: Partial<Record<Category, StatsPoint[]>>
+  insights: Insight[]
   yearSubscriptions: number
+  /** The month of the oldest bill on file, if any. */
+  firstMonth: string | null
 }
 
 export interface SyncResult {
