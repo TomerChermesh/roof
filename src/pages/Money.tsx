@@ -51,7 +51,8 @@ export function Money() {
 
 // ---------- Bills ----------
 
-function billTone(b: Bill, today: string): { tone: 'danger' | 'warning' | 'success' | 'muted' | 'pine'; key: 'due.overdue' | 'due.today' | 'bills.status.paid' | 'bills.status.autopay' | 'bills.status.open' } {
+function billTone(b: Bill, today: string): { tone: 'danger' | 'warning' | 'success' | 'muted' | 'pine'; key: 'due.overdue' | 'due.today' | 'bills.status.paid' | 'bills.status.autopay' | 'bills.status.open' | 'bills.status.credit' } {
+  if (b.amount < 0) return { tone: 'pine', key: 'bills.status.credit' }
   if (b.status === 'paid') return { tone: 'success', key: 'bills.status.paid' }
   if (b.status === 'autopay') return { tone: 'pine', key: 'bills.status.autopay' }
   if (b.dueDate && b.dueDate < today) return { tone: 'danger', key: 'due.overdue' }
@@ -143,7 +144,7 @@ function Bills() {
                         ) : b.amountStatus === 'missing' ? (
                           <span className="text-xs font-medium text-danger">{t('bills.amountMissing')}</span>
                         ) : (
-                          <Amount value={b.amount} currency={b.currency} className={cn('text-[16px] font-semibold', b.amountStatus === 'guess' && 'text-muted')} />
+                          <Amount value={b.amount} currency={b.currency} className={cn('text-[16px] font-semibold', b.amountStatus === 'guess' && 'text-muted', b.amount < 0 && 'text-pine')} />
                         )}
                         <StatusPill tone={s.tone}>{t(s.key)}</StatusPill>
                       </div>
@@ -169,7 +170,7 @@ function Bills() {
             <div className="flex items-center gap-3">
               <CategoryIcon category={selected.category} size={48} />
               <div>
-                <Amount value={selected.amount} currency={selected.currency} className="text-[28px] font-semibold" />
+                <Amount value={selected.amount} currency={selected.currency} className={cn('text-[28px] font-semibold', selected.amount < 0 && 'text-pine')} />
                 <p className="text-sm text-muted">{cat(selected.category)}</p>
               </div>
               <span className="ms-auto">
@@ -228,9 +229,13 @@ function Bills() {
               </a>
             )}
             <div className="flex gap-2">
-              <Button className="flex-1" variant={selected.status === 'paid' ? 'secondary' : 'primary'} onClick={() => void togglePaid(selected)}>
-                {selected.status === 'paid' ? t('bills.markOpen') : t('bills.markPaid')}
-              </Button>
+              {selected.amount < 0 ? (
+                <p className="flex-1 self-center text-sm text-muted">{t('bills.creditNote')}</p>
+              ) : (
+                <Button className="flex-1" variant={selected.status === 'paid' ? 'secondary' : 'primary'} onClick={() => void togglePaid(selected)}>
+                  {selected.status === 'paid' ? t('bills.markOpen') : t('bills.markPaid')}
+                </Button>
+              )}
               <Button variant="secondary" onClick={() => setEditing(selected)}>
                 {t('common.edit')}
               </Button>

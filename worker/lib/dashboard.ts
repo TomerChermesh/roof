@@ -213,7 +213,7 @@ export async function buildStats(env: Env, householdId: string): Promise<Stats> 
   const [rows, fixedRows, first] = await env.DB.batch([
     env.DB.prepare(
       `SELECT issue_date, category, provider, amount FROM bills
-       WHERE household_id = ? AND currency = 'ILS' AND amount > 0 AND amount_status IN ('ok','guess') AND substr(issue_date,1,7) >= ?
+       WHERE household_id = ? AND currency = 'ILS' AND amount <> 0 AND amount_status IN ('ok','guess') AND substr(issue_date,1,7) >= ?
        ORDER BY issue_date`,
     ).bind(householdId, from),
     env.DB.prepare(FIXED_WITH_AVG + ' AND f.active = 1').bind(householdId),

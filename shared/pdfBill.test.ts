@@ -40,3 +40,14 @@ describe('implausible amounts', () => {
   })
 })
 
+describe('credit notes', () => {
+  it('reads a credit note and skips the VAT rate', () => {
+    const r = readPdfBill('הודעת זיכוי - מקור 2026-700067371 חיובים וזיכויים שונים -0.60 סה"כ ללא מע"מ -0.11 -18.00 % מע"מ -0.71 סה"כ כולל מע"מ לתקופת חשבון')
+    expect(r.credit).toBe(true)
+    expect(r.amount).toBe(71)
+  })
+  it('never takes a percentage as the total of a bill', () => {
+    expect(readPdfBill('18.00 % מע"מ סה"כ לתשלום 186.40').amount).toBe(18640)
+  })
+})
+
