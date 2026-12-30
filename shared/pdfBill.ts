@@ -100,6 +100,8 @@ export function readPdfBill(raw: string): PdfBill {
   let category: Category | null = null
   if (/קוט["״'׳]?\s*ש|צריכת\s*חשמל|kwh/i.test(text)) category = 'electricity'
   else if (/מ["״'׳]?\s*ק\b|צריכת\s*מים/.test(text)) category = 'water'
+  // Home internet: the router or fiber line on the bill (Partner, Bezeq, HOT send phone and internet alike)
+  else if (/נתב|ראוטר|סיבים|סיב\s*אופטי|fiber/i.test(text)) category = 'internet'
   else if (/ארנונה/.test(text)) category = 'arnona'
 
   return {

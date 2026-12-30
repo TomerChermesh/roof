@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import type { IconType } from 'react-icons'
 import { TbReceipt } from 'react-icons/tb'
 import type { Category } from '../../shared/categories'
@@ -31,13 +31,14 @@ export function Amount({ value, className, currency, whole }: { value: number; c
   )
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent'
-export function Button({ variant = 'primary', className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-solid' | 'accent'
+export function Button({ variant = 'primary', className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; ref?: Ref<HTMLButtonElement> }) {
   const styles: Record<ButtonVariant, string> = {
     primary: 'bg-pine text-on-pine',
     secondary: 'bg-raised text-ink border border-line',
     ghost: 'text-pine',
     danger: 'bg-danger-tint text-danger',
+    'danger-solid': 'bg-danger text-white',
     accent: 'bg-apricot text-on-apricot',
   }
   return (

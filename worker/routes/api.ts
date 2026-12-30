@@ -222,7 +222,7 @@ api.post('/bills/:id/resolve', requireHousehold, async (c) => {
   const amount = typeof body.amount === 'number' && Number.isInteger(body.amount) && body.amount > 0 && body.amount < 100_000_00 ? body.amount : null
   const status = amount === null ? 'missing' : body.confidence === 'guess' ? 'guess' : 'ok'
   const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
-  const category = typeof body.category === 'string' && ['electricity', 'water', 'arnona'].includes(body.category) && ['phone', 'internet', 'other'].includes(b.category) ? body.category : b.category
+  const category = typeof body.category === 'string' && ['electricity', 'water', 'arnona', 'internet'].includes(body.category) && ['phone', 'internet', 'other'].includes(b.category) ? body.category : b.category
   let billStatus = b.status
   if (amount !== null && body.credit === true) {
     // A credit note: stored as a negative amount, with nothing to pay

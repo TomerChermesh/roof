@@ -1,3 +1,4 @@
+import { ask } from '../lib/confirm'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { TbCopy, TbShare, TbUserPlus } from 'react-icons/tb'
@@ -91,7 +92,7 @@ export function Household() {
                   variant="ghost"
                   className="px-2 text-danger"
                   onClick={async () => {
-                    if (!confirm(t('hh.removeConfirm', { name: m.name }))) return
+                    if (!(await ask({ title: t('confirm.remove.title', { name: m.name }), body: t('confirm.remove.body'), confirmLabel: t('confirm.remove.cta') }))) return
                     await api(`/household/members/${m.id}`, { method: 'DELETE' })
                     invalidate('/me', '/events')
                   }}
@@ -132,7 +133,7 @@ export function Household() {
       <Button
         variant="danger"
         onClick={async () => {
-          if (!confirm(t('hh.leaveConfirm'))) return
+          if (!(await ask({ title: t('confirm.leave.title'), body: t('confirm.leave.body'), confirmLabel: t('confirm.leave.cta') }))) return
           await api('/household/leave', { method: 'POST' })
           clearCache()
           navigate('/welcome', { replace: true })
