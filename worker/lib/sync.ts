@@ -9,6 +9,7 @@ import type { Env } from '../env'
 import { newId } from './crypto'
 import { accessTokenFor, calendarEvents, GoogleAuthError, gmailGet, gmailLabels, gmailSearch, messageParts, SCOPES } from './google'
 import { labelCategory, labelQuery } from '../../shared/labels'
+import { PAIRED_CATEGORIES, pairReceipts, type ReconcileBill } from '../../shared/reconcile'
 import { gmailQuery, htmlToText, parseEmail, type ParsedBill } from '../../shared/receipts'
 
 const MAX_MESSAGES_PER_RUN = 30
@@ -47,6 +48,25 @@ export async function linkFixedExpense(env: Env, householdId: string, bill: Pick
  * A paid receipt for a bill already on file settles that bill instead of adding a second one.
  * Returns true when it did.
  */
+/** Settles bills with the receipts that came in as separate mails, and drops the duplicates. */
+export async function reconcileHousehold(env: Env, householdId: string): Promise<number> {
+  const rows = await env.DB.prepare(
+    `SELECT id, category, amount, status, issue_date, period_start FROM bills
+     WHERE household_id = ? AND amount > 0 AND amount_status IN ('ok','guess') AND category IN (${PAIRED_CATEGORIES.map(() => '?').join(',')})`,
+  )
+    .bind(householdId, ...PAIRED_CATEGORIES)
+    .all<ReconcileBill>()
+  const pairs = pairReceipts(rows.results)
+  if (!pairs.length) return 0
+  await env.DB.batch(
+    pairs.flatMap((p) => [
+      env.DB.prepare(`UPDATE bills SET status = 'paid', paid_at = COALESCE(paid_at, ?), updated_at = datetime('now') WHERE id = ?`).bind(p.paidAt, p.keep),
+      env.DB.prepare('DELETE FROM bills WHERE id = ?').bind(p.drop),
+    ]),
+  )
+  return pairs.length
+}
+
 export async function settleMatchingBill(env: Env, householdId: string, bill: { category: string; amount: number; issueDate: string }): Promise<boolean> {
   const match = await env.DB.prepare(
     `SELECT id FROM bills WHERE household_id = ? AND category = ? AND amount = ? AND status IN ('open','autopay')
@@ -226,6 +246,7 @@ export async function syncHousehold(env: Env, householdId: string, reason: strin
       }
     }),
   )
+  await reconcileHousehold(env, householdId)
   await advanceDueDates(env, householdId)
   // Only a sync that actually ran counts, so connecting Google later still syncs right away
   if (results.some((r) => !r.skipped)) await env.DB.prepare(`UPDATE households SET last_sync_at = datetime('now') WHERE id = ?`).bind(householdId).run()

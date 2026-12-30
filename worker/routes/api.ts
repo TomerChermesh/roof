@@ -8,7 +8,7 @@ import { accessTokenFor, calendarList, gmailAttachment, GoogleAuthError, SCOPES 
 import { createHousehold, createInvite, deleteAccount, leaveHousehold } from '../lib/households'
 import { FIXED_WITH_AVG, toBill, toEvent, toFixed, toIncome, toReminder, toTask } from '../lib/mappers'
 import { destroySession, requireHousehold, requireUser } from '../lib/session'
-import { linkFixedExpense, settleMatchingBill, syncHousehold } from '../lib/sync'
+import { linkFixedExpense, reconcileHousehold, settleMatchingBill, syncHousehold } from '../lib/sync'
 import { int, oneOf, readBody, str, ValidationError, type FieldSpec } from '../lib/validate'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -240,6 +240,12 @@ api.post('/bills/:id/resolve', requireHousehold, async (c) => {
   )
     .bind(amount ?? 0, status, category, billStatus, billStatus, date(body.dueDate), date(body.periodStart), date(body.periodEnd), fixedId, b.id)
     .run()
+  // The receipt may have been read before its bill: pair them now that both amounts are known
+  if (amount !== null && (await reconcileHousehold(c.env, hid(c))) > 0) {
+    const still = await c.env.DB.prepare('SELECT * FROM bills WHERE id = ?').bind(b.id).first<any>()
+    if (!still) return c.json({ ok: true, merged: true })
+    return c.json(toBill(still))
+  }
   return c.json(toBill(await c.env.DB.prepare('SELECT * FROM bills WHERE id = ?').bind(b.id).first<any>()))
 })
 

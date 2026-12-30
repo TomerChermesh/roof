@@ -29,3 +29,14 @@ describe('readPdfBill', () => {
     expect(readPdfBill('~~ :: ~').confidence).toBe('none')
   })
 })
+
+describe('implausible amounts', () => {
+  it('never takes a year.month date as the total', () => {
+    const r = readPdfBill('תקופה 2024.06 תקופה 2024.06 סכום 186.40 מע"מ 186.40')
+    expect(r.amount).toBe(18640)
+  })
+  it('skips agorot-sized numbers near the label', () => {
+    expect(readPdfBill('סה"כ לתשלום 0.25 תעריף · 50.12 ש"ח').amount).toBe(5012)
+  })
+})
+

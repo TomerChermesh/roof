@@ -194,6 +194,22 @@ function categoryForAmbiguous(provider: Provider, subject: string, text: string)
 // Service mail from the same senders: sign-in codes, open requests, change-of-payer notices
 const NOT_A_BILL = /קוד\s*(?:האימות|אימות|הכניסה)|הקוד\s*\d|ישמש\s*אותך\s*בכניסה|נפתחה\s*פני|עדכון\s*בקשה|המשך\s*פני|החלפת\s*(?:משלמים|מחזיקים)|verification\s*code|sign[- ]in\s*code/i
 
+// Words that follow a city's name in subjects ("עיריית הרצליה קבלת תשלום", "עיריית רעננה מס' ...")
+const AFTER_CITY = /^(?:קבל(?:ה|ת)|מס['׳]?|חשבון|תשלום|ארנונה|שובר|הודעה|אישור|דף|-|–)$/
+
+/** "עיריית הוד השרון" out of a sender name or subject, without the words that follow it. */
+export function cityName(s: string): string | null {
+  const m = s.match(/(עיריית|מועצה\s*(?:מקומית|אזורית))\s+([^\s|,]+)(?:\s+([^\s|,]+))?/)
+  if (!m) return null
+  const words = [m[2], m[3]].filter((w): w is string => Boolean(w))
+  const kept: string[] = []
+  for (const w of words) {
+    if (AFTER_CITY.test(w)) break
+    kept.push(w.replace(/[:'׳"]+$/, ''))
+  }
+  return kept.length ? `${m[1].replace(/\s+/g, ' ')} ${kept.join(' ')}` : null
+}
+
 export function parseEmail(
   email: EmailInput,
   rules: SenderRuleInput[] = [],
@@ -233,8 +249,8 @@ export function parseEmail(
     if (authority) providerName = authority
     if (/מים|ביוב/.test(kind) && !rule) category = 'water'
   } else if (provider?.category === 'arnona') {
-    const city = `${senderParts(email.from).name} ${email.subject}`.match(/(עיריית|מועצה\s*(?:מקומית|אזורית))\s+[^\s|,]+(?:\s+[^\s|,]+)?/)?.[0]
-    if (city) providerName = city.trim()
+    const city = cityName(`${senderParts(email.from).name} ${email.subject}`)
+    if (city) providerName = city
   }
 
   return {
