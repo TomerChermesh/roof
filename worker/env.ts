@@ -11,6 +11,8 @@ export interface Env {
   /** Optional Email Routing binding for feedback notifications. */
   FEEDBACK_EMAIL?: SendEmail
   FEEDBACK_TO?: string
+  /** The KV shared with tomerchermesh.com and admin.tomerchermesh.com, where feedback from every app is read */
+  FEEDBACK_KV?: KVNamespace
 }
 
 export interface SessionUser {

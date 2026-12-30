@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router'
-import { TbBell, TbChevronLeft, TbChevronRight, TbFileText, TbHome2, TbLogout, TbMessage, TbSettings, TbShieldLock } from 'react-icons/tb'
+import { BellArt, ChatArt, DocArt, DoorArt, GearArt, HouseArt, ShieldArt } from '../components/ListIcons'
+import { TbChevronLeft, TbChevronRight } from 'react-icons/tb'
 import { Footer } from '../components/Footer'
 import { InstallRow } from '../components/InstallPrompt'
 import { Avatar, Card, PageHeader } from '../components/ui'
@@ -15,14 +16,14 @@ export function More() {
   const self = me?.members.find((m) => m.id === me.user.id)
 
   const rows = [
-    { to: '/more/reminders', icon: TbBell, label: t('more.reminders') },
-    { to: '/more/household', icon: TbHome2, label: t('more.household') },
-    { to: '/more/settings', icon: TbSettings, label: t('more.settings') },
-    { to: '/feedback', icon: TbMessage, label: t('more.feedback') },
+    { to: '/more/reminders', icon: BellArt, label: t('more.reminders') },
+    { to: '/more/household', icon: HouseArt, label: t('more.household') },
+    { to: '/more/settings', icon: GearArt, label: t('more.settings') },
+    { to: '/feedback', icon: ChatArt, label: t('more.feedback') },
   ]
   const legal = [
-    { to: '/privacy', icon: TbShieldLock, label: t('more.privacy') },
-    { to: '/terms', icon: TbFileText, label: t('more.terms') },
+    { to: '/privacy', icon: ShieldArt, label: t('more.privacy') },
+    { to: '/terms', icon: DocArt, label: t('more.terms') },
   ]
 
   return (
@@ -43,7 +44,7 @@ export function More() {
             {group.map(({ to, icon: Icon, label }) => (
               <li key={to}>
                 <Link to={to} className="flex min-h-14 items-center gap-3 px-4 active:bg-sunken">
-                  <Icon size={22} className="text-pine" aria-hidden="true" />
+                  <Icon />
                   <span className="flex-1 text-[15px]">{label}</span>
                   <Chevron size={18} className="text-muted" aria-hidden="true" />
                 </Link>
@@ -67,7 +68,7 @@ export function More() {
           }}
           className="flex min-h-14 w-full items-center gap-3 px-4 text-start text-danger active:bg-sunken"
         >
-          <TbLogout size={22} aria-hidden="true" />
+          <DoorArt />
           <span className="text-[15px]">{t('more.logout')}</span>
         </button>
       </Card>

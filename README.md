@@ -17,14 +17,15 @@
 ## What it does
 
 - **Dashboard** with open bills, this month's spending against fixed costs and income, what's due in the next two weeks, today's tasks, the week ahead, and insights (a bill above its average, a bill that didn't arrive, income that's ending, who carries the open tasks).
-- **Bills from Gmail**: a daily read-only search finds bills and receipts from Israeli providers, reads the amount, due date and billing period, and files each under its fixed expense. Direct debits are marked as such. Extra senders (building fees, daycare) can be added per household.
+- **Bills from Gmail**: a daily read-only search finds bills and receipts from Israeli providers, reads the amount, due date and billing period, and files each under its fixed expense. Direct debits are marked as such. Gmail labels named after a category (Home/Arnona, חשמל, ועד בית) bring in and classify the mail filed there. A bill and its receipt are paired, credit notes are counted as credits, and amounts that are only in the PDF are read on the phone. Extra senders (daycare, say) can be added per household.
 - **Fixed expenses** grouped by category, with the average of recent bills, and **fixed income** that runs forever or until a month you pick.
-- **Stats**: the last 12 months, by category.
+- **Stats over time**: 6, 12 or 24 months stacked by category, each category bill by bill against its average, and insights (this year against last, the same season last year, summer against winter electricity, the heaviest month).
 - **Shared calendar**: each member picks which Google calendars to share, with details or as "busy" only, plus household events made in the app. Bills and reminders show on their due dates.
 - **Tasks** with assignees and repeats, and **reminders** for rent and other payments.
 - **Sync** daily at an hour set per household, when the app opens, and from the sync button.
 - **Private households**: Google sign-in, one household per user, joined only with a personal invite link that expires in a week.
-- Hebrew (RTL) and English, light and dark, built for the phone and installable to the home screen.
+- Hebrew (RTL) and English, light and dark, built for the phone and installable to the home screen. A cozy look: pastel tiles, the logo's roof drawn on the home screen, and drawn icons in the same style throughout.
+- **Feedback** goes to the household's D1, by email, and to the shared feedback list on the admin site, with no names or emails.
 
 ## Stack
 

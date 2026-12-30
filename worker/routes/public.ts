@@ -31,6 +31,14 @@ publicApi.post('/feedback', async (c) => {
   const lang = body?.lang === 'en' ? 'en' : 'he'
   await c.env.DB.prepare('INSERT INTO feedback (id, rating, message, page, lang) VALUES (?, ?, ?, ?, ?)').bind(newId(), rating, message || null, page, lang).run()
 
+  // Also into the shared feedback store the admin site reads. Keys count down from the year 3000,
+  // so a listing comes back newest first. No names, emails or user ids, like the D1 copy.
+  if (c.env.FEEDBACK_KV) {
+    const key = `fb:${String(Date.UTC(3000, 0, 1) - Date.now()).padStart(14, '0')}:${newId().slice(0, 8)}`
+    const note = { app: 'roof', message: [rating ? '★'.repeat(rating) : '', message].filter(Boolean).join(' · '), page: page ?? '/', at: new Date().toISOString() }
+    c.executionCtx.waitUntil(c.env.FEEDBACK_KV.put(key, JSON.stringify(note)).catch((e) => console.error('feedback kv failed', e)))
+  }
+
   if (c.env.FEEDBACK_EMAIL && c.env.FEEDBACK_TO) {
     try {
       const { EmailMessage } = await import('cloudflare:email')
