@@ -14,6 +14,8 @@ export interface PdfBill {
   category: Category | null
   autopay: boolean
   paid: boolean
+  /** A credit note: the amount comes back to you instead of being paid. */
+  credit: boolean
 }
 
 const MONEY = /(?<![\d.,/])(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+\.\d{2})(?![\d/]|\.\d)/g
@@ -37,20 +39,27 @@ function toAgorot(raw: string): number {
   return Math.round(Number(raw.replace(/,/g, '')) * 100)
 }
 
-/** A bill total: at least ₪5, and not a date written as year.month ("2024.06"). */
-function plausible(raw: string): boolean {
+const CREDIT = /הודעת\s*זיכוי|חשבונית\s*זיכוי|credit\s*note/i
+
+/** A bill total: at least ₪5 (any size for a credit), and not a date written as year.month ("2024.06"). */
+function plausible(raw: string, credit = false): boolean {
   if (/^(19|20)\d{2}\.(0[1-9]|1[0-2])$/.test(raw.replace(/,/g, ''))) return false
-  return toAgorot(raw) >= 500
+  return toAgorot(raw) >= (credit ? 1 : 500)
 }
 
-function nearestMoney(text: string, from: number, to: number): string | null {
+/** A rate, not money: "18.00 %" or "%18.00". */
+function isPercent(text: string, pos: number, len: number): boolean {
+  return /^\s*%/.test(text.slice(pos + len, pos + len + 3)) || /%\s*-?$/.test(text.slice(Math.max(0, pos - 3), pos))
+}
+
+function nearestMoney(text: string, from: number, to: number, credit = false): string | null {
   let best: { v: string; d: number } | null = null
   const win = text.slice(Math.max(0, from - 80), to + 80)
   const offset = Math.max(0, from - 80)
   for (const m of win.matchAll(MONEY)) {
     const pos = offset + (m.index ?? 0)
     const d = pos < from ? from - (pos + m[0].length) : pos - to
-    if (!plausible(m[1])) continue
+    if (!plausible(m[1], credit) || isPercent(win, m.index ?? 0, m[0].length)) continue
     if (!best || d < best.d) best = { v: m[1], d }
   }
   return best?.v ?? null
@@ -60,10 +69,11 @@ export function readPdfBill(raw: string): PdfBill {
   const text = fixReversedNumbers(raw.replace(/\u200e|\u200f/g, ''))
   let amount: number | null = null
   let confidence: PdfBill['confidence'] = 'none'
+  const credit = CREDIT.test(text)
 
   for (const label of LABELS) {
     for (const m of text.matchAll(label)) {
-      const v = nearestMoney(text, m.index ?? 0, (m.index ?? 0) + m[0].length)
+      const v = nearestMoney(text, m.index ?? 0, (m.index ?? 0) + m[0].length, credit)
       if (v) {
         amount = toAgorot(v)
         confidence = 'label'
@@ -101,5 +111,6 @@ export function readPdfBill(raw: string): PdfBill {
     category,
     autopay: /הוראת\s*קבע\s*(?:פעילה|בתוקף)|יבוצע\s*באמצעות\s*חיוב\s*כרטיס|יחויב\s*(?:ב)?כרטיס/.test(text),
     paid: /העתק\s*קבלה|מספר\s*קבלה|שולם\s*על\s*ידי/.test(text),
+    credit,
   }
 }

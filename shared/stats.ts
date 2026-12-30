@@ -26,7 +26,8 @@ export function computeStats(bills: StatsBill[], today: string, extra: { yearSub
     if (!m) continue
     m.total += b.amount
     m.byCategory[b.category] = (m.byCategory[b.category] ?? 0) + b.amount
-    ;(series[b.category] ??= []).push({ date: b.issue_date, amount: b.amount, provider: b.provider })
+    // Credits lower the month's total but aren't bills of their own
+    if (b.amount > 0) (series[b.category] ??= []).push({ date: b.issue_date, amount: b.amount, provider: b.provider })
   }
 
   const firstMonth = extra.firstDate?.slice(0, 7) ?? null

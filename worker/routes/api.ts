@@ -215,7 +215,7 @@ api.get('/bills/:id/pdf', requireHousehold, async (c) => {
 
 // What the app read from a bill's PDF
 api.post('/bills/:id/resolve', requireHousehold, async (c) => {
-  const body = (await json(c)) as { amount?: unknown; confidence?: unknown; dueDate?: unknown; periodStart?: unknown; periodEnd?: unknown; category?: unknown; autopay?: unknown; paid?: unknown }
+  const body = (await json(c)) as { amount?: unknown; credit?: unknown; confidence?: unknown; dueDate?: unknown; periodStart?: unknown; periodEnd?: unknown; category?: unknown; autopay?: unknown; paid?: unknown }
   const b = await c.env.DB.prepare('SELECT * FROM bills WHERE id = ? AND household_id = ?').bind(c.req.param('id'), hid(c)).first<any>()
   if (!b) return c.json({ error: 'not_found' }, 404)
   if (b.amount_status !== 'pending') return c.json(toBill(b))
@@ -224,6 +224,13 @@ api.post('/bills/:id/resolve', requireHousehold, async (c) => {
   const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
   const category = typeof body.category === 'string' && ['electricity', 'water', 'arnona'].includes(body.category) && ['phone', 'internet', 'other'].includes(b.category) ? body.category : b.category
   let billStatus = b.status
+  if (amount !== null && body.credit === true) {
+    // A credit note: stored as a negative amount, with nothing to pay
+    await c.env.DB.prepare(`UPDATE bills SET amount = ?, amount_status = 'ok', category = ?, status = 'paid', paid_at = COALESCE(paid_at, issue_date), updated_at = datetime('now') WHERE id = ?`)
+      .bind(-amount, category, b.id)
+      .run()
+    return c.json(toBill(await c.env.DB.prepare('SELECT * FROM bills WHERE id = ?').bind(b.id).first<any>()))
+  }
   if (body.paid === true) billStatus = 'paid'
   else if (body.autopay === true && billStatus === 'open') billStatus = 'autopay'
 
