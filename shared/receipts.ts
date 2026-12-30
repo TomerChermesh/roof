@@ -92,6 +92,12 @@ export function findProvider(from: string, subject: string): Provider | null {
   return PROVIDERS.find((p) => p.keywords.some((k) => strong(k) && hay.includes(k))) ?? null
 }
 
+function looksLikeYear(raw: string): boolean {
+  if (!/^\d{4}$/.test(raw)) return false
+  const n = Number(raw)
+  return n >= 1990 && n <= 2100
+}
+
 function toAgorot(raw: string): number {
   return Math.round(Number(raw.replace(/,/g, '')) * 100)
 }
@@ -126,9 +132,16 @@ export function extractAmount(text: string): { amount: number; currency: ParsedB
       if (amount > 0 && amount <= 100_000_00) return { amount, currency: 'ILS' }
     }
   }
-  const shekel = flat.match(new RegExp(`${ILS}\\s*${NUM}|${NUM}\\s*${ILS}`, 'i'))
-  if (shekel) {
-    const amount = toAgorot(shekel[1] ?? shekel[2])
+  // Bare currency amounts, kept to one line. "₪11.90" comes first; "11.90 ₪" is common in
+  // Hebrew mail but must not be a year ("14 January 2027\n₪11.90" is not ₪2,027).
+  const symbolFirst = text.match(new RegExp(`${ILS}[ \\t]*${NUM}`, 'i'))
+  if (symbolFirst) {
+    const amount = toAgorot(symbolFirst[1])
+    if (amount > 0 && amount <= 100_000_00) return { amount, currency: 'ILS' }
+  }
+  for (const m of text.matchAll(new RegExp(`${NUM}[ \\t]*${ILS}`, 'gi'))) {
+    if (looksLikeYear(m[1])) continue
+    const amount = toAgorot(m[1])
     if (amount > 0 && amount <= 100_000_00) return { amount, currency: 'ILS' }
   }
   const dollar = flat.match(new RegExp(`(?:\\$|USD)\\s*${NUM}`, 'i'))

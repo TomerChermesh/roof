@@ -112,3 +112,14 @@ describe('helpers', () => {
     expect(q).toContain('from:vaad@gmail.com')
   })
 })
+
+describe('apple receipt', () => {
+  const body = `Receipt\n13 December 2026\nOrder ID: MLV5H4Y4ZJ\niCloud+ with 200 GB of storage (Monthly)\nRenews 14 January 2027\n₪11.90\nBilling and Payment\nMastercard •••• 1234\n₪11.90\nTM and © 2026 Apple Distribution International Ltd.`
+  it('reads ₪11.90, not the year next to it', () => {
+    expect(extractAmount(body)).toEqual({ amount: 1190, currency: 'ILS' })
+  })
+  it('never takes a year before a shekel sign as the amount', () => {
+    expect(extractAmount('חודש דצמבר 2026 ש"ח\nסכום 45.50 ש"ח')).toEqual({ amount: 4550, currency: 'ILS' })
+  })
+})
+
