@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cityName, extractAmount, extractDueDate, extractPeriod, gmailQuery, htmlToText, parseEmail } from './receipts'
+import { cityName, redactIds, extractAmount, extractDueDate, extractPeriod, gmailQuery, htmlToText, parseEmail } from './receipts'
 
 describe('extractAmount', () => {
   it('reads the labelled total in shekels', () => {
@@ -129,6 +129,17 @@ describe('cityName', () => {
     expect(cityName("עיריית רעננה מס' 123")).toBe('עיריית רעננה')
     expect(cityName('עיריית הוד השרון חשבון ארנונה')).toBe('עיריית הוד השרון')
     expect(cityName('מועצה מקומית כוכב יאיר')).toBe('מועצה מקומית כוכב יאיר')
+  })
+})
+
+describe('not bills and private details', () => {
+  it('skips insurance reports and Apple Store purchases', () => {
+    expect(parseEmail({ from: 'noreply@fnx.co.il', subject: 'שם: ישראל ישראלי, ת.ז: 123456789, סוג מסמך: 702', text: 'מצורף דוח שנתי. 43,042.00 ש"ח', date: '2025-03-25' }, [], { hasPdf: true })).toBeNull()
+    expect(parseEmail({ from: 'no_reply@email.apple.com', subject: 'Your receipt from Apple Fifth Avenue', text: 'Total ₪818.95', date: '2026-07-10' })).toBeNull()
+    expect(parseEmail({ from: 'no_reply@email.apple.com', subject: 'Your receipt from Apple.', text: 'iCloud+ ₪11.90', date: '2026-07-10' })?.amount).toBe(1190)
+  })
+  it('hides ID numbers in titles', () => {
+    expect(redactIds('שם: ישראל, ת.ז: 123456789')).toBe('שם: ישראל, ת.ז: •••')
   })
 })
 

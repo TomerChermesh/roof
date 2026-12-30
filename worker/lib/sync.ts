@@ -8,6 +8,7 @@ import type { SyncResult } from '../../shared/types'
 import type { Env } from '../env'
 import { newId } from './crypto'
 import { accessTokenFor, calendarEvents, GoogleAuthError, gmailGet, gmailLabels, gmailSearch, messageParts, SCOPES } from './google'
+import { MONTHS_PER } from './mappers'
 import { labelCategory, labelQuery } from '../../shared/labels'
 import { PAIRED_CATEGORIES, pairReceipts, type ReconcileBill } from '../../shared/reconcile'
 import { gmailQuery, htmlToText, parseEmail, type ParsedBill } from '../../shared/receipts'
@@ -48,6 +49,25 @@ export async function linkFixedExpense(env: Env, householdId: string, bill: Pick
  * A paid receipt for a bill already on file settles that bill instead of adding a second one.
  * Returns true when it did.
  */
+/**
+ * A fixed expense found in email whose bills stopped coming (a previous apartment, a cancelled
+ * plan) stops counting: it ends at the month of its last bill once three periods have passed.
+ */
+export async function endStaleFixed(env: Env, householdId: string, today: string): Promise<number> {
+  const rows = await env.DB.prepare(
+    `SELECT f.id, f.frequency, MAX(b.issue_date) AS last FROM fixed_expenses f JOIN bills b ON b.fixed_expense_id = f.id
+     WHERE f.household_id = ? AND f.from_email = 1 AND f.active = 1 AND f.end_month IS NULL GROUP BY f.id`,
+  )
+    .bind(householdId)
+    .all<{ id: string; frequency: keyof typeof MONTHS_PER; last: string }>()
+  const stale = rows.results.filter((r) => {
+    const months = (Number(today.slice(0, 4)) - Number(r.last.slice(0, 4))) * 12 + Number(today.slice(5, 7)) - Number(r.last.slice(5, 7))
+    return months > Math.max(4, 3 * (MONTHS_PER[r.frequency] ?? 1))
+  })
+  if (stale.length) await env.DB.batch(stale.map((r) => env.DB.prepare('UPDATE fixed_expenses SET end_month = ? WHERE id = ?').bind(r.last.slice(0, 7), r.id)))
+  return stale.length
+}
+
 /** Settles bills with the receipts that came in as separate mails, and drops the duplicates. */
 export async function reconcileHousehold(env: Env, householdId: string): Promise<number> {
   const rows = await env.DB.prepare(
@@ -247,6 +267,8 @@ export async function syncHousehold(env: Env, householdId: string, reason: strin
     }),
   )
   await reconcileHousehold(env, householdId)
+  const tz = await env.DB.prepare('SELECT timezone FROM households WHERE id = ?').bind(householdId).first<{ timezone: string }>()
+  await endStaleFixed(env, householdId, todayIn(tz?.timezone ?? 'Asia/Jerusalem'))
   await advanceDueDates(env, householdId)
   // Only a sync that actually ran counts, so connecting Google later still syncs right away
   if (results.some((r) => !r.skipped)) await env.DB.prepare(`UPDATE households SET last_sync_at = datetime('now') WHERE id = ?`).bind(householdId).run()
