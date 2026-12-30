@@ -6,73 +6,88 @@
 @import '@fontsource-variable/fredoka/wght.css';
 
 /* Roof design tokens (see the Roof design system). Light first, dark below. */
+/* Roof: cozy home, pastel colors. Light first, dark below. */
 :root {
-  --surface: #f4f1ea;
+  --surface: #fff6ec;
   --surface-raised: #ffffff;
-  --surface-sunken: #ebe6dc;
-  --line: #e0d9cb;
-  --ink: #1e2a26;
-  --ink-muted: #5e665f;
-  --pine: #24453c;
+  --surface-sunken: #f7ecdf;
+  --line: #f1e4d4;
+  --ink: #2b3a35;
+  --ink-muted: #7a8079;
+  --pine: #2f6b58;
   --on-pine: #ffffff;
-  --pine-tint: #e3eee8;
-  --apricot: #e0784a;
-  --on-apricot: #1e2a26;
-  --apricot-ink: #a9481f;
-  --apricot-tint: #fbe6da;
+  --pine-tint: #cde7d8;
+  --apricot: #f08a5d;
+  --on-apricot: #2b1a10;
+  --apricot-ink: #b9532a;
+  --apricot-tint: #ffe2c4;
+  --butter: #fff1a8;
+  --lavender: #e5d9f2;
+  --sky: #d9eef5;
   --success: #2f7d5b;
   --warning: #8a5a00;
-  --warning-tint: #fbefd6;
+  --warning-tint: #fff1a8;
   --danger: #b3352a;
-  --danger-tint: #f9e1de;
-  --cat-electricity: #d9a21b;
+  --danger-tint: #ffd9d2;
+  --cat-electricity: #c98f0e;
   --cat-water: #2b7bb9;
   --cat-gas: #d0622f;
   --cat-arnona: #6b5b95;
   --cat-internet: #3f8f87;
   --cat-phone: #9c4a7a;
   --cat-cloud: #5a7fa6;
-  --cat-rent: #24453c;
+  --cat-rent: #2f6b58;
   --cat-insurance: #7a6a3a;
   --cat-committee: #8a6d5a;
   --cat-other: #7b827c;
-  --shadow-card: 0 1px 2px rgba(30, 42, 38, 0.06), 0 4px 12px rgba(30, 42, 38, 0.05);
-  --shadow-sheet: 0 -8px 24px rgba(30, 42, 38, 0.12);
+  --shadow-card: 0 10px 30px rgba(240, 138, 93, 0.1);
+  --shadow-sheet: 0 -10px 30px rgba(43, 58, 53, 0.12);
+  --page-bg: linear-gradient(#fff6ec, #fbefe2);
+  --scene-1: #6fa892;
+  --scene-2: #a3d1bd;
+  --sun: #ffd27a;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --surface: #151412;
-  --surface-raised: #1f1d1a;
-  --surface-sunken: #0f0e0c;
-  --line: #34302a;
-  --ink: #f2eee6;
-  --ink-muted: #a8a296;
-  --pine: #7fc2a6;
-  --on-pine: #0f1f1a;
-  --pine-tint: #1d2c27;
-  --apricot: #f0976c;
-  --on-apricot: #1a0f0a;
-  --apricot-ink: #f0976c;
-  --apricot-tint: #3a2419;
+  --surface: #1a1714;
+  --surface-raised: #25211d;
+  --surface-sunken: #14110e;
+  --line: #352f28;
+  --ink: #f5ede3;
+  --ink-muted: #aba295;
+  --pine: #8fd1b5;
+  --on-pine: #10201a;
+  --pine-tint: #22392f;
+  --apricot: #f4a27c;
+  --on-apricot: #1f1209;
+  --apricot-ink: #f4a27c;
+  --apricot-tint: #3d2a1f;
+  --butter: #3b3420;
+  --lavender: #312a3d;
+  --sky: #1f3238;
   --success: #6cc79a;
-  --warning: #e3b04b;
-  --warning-tint: #33280f;
-  --danger: #f08a7e;
-  --danger-tint: #3a1c19;
-  --cat-electricity: #e8bc4a;
-  --cat-water: #6bb0e3;
-  --cat-gas: #ee8c5e;
-  --cat-arnona: #a797d1;
-  --cat-internet: #6fc2b8;
-  --cat-phone: #d08ab4;
-  --cat-cloud: #93b4d6;
-  --cat-rent: #7fc2a6;
-  --cat-insurance: #c9b77e;
-  --cat-committee: #c9a48c;
-  --cat-other: #a8a296;
+  --warning: #e8c15a;
+  --warning-tint: #3b3420;
+  --danger: #f2948a;
+  --danger-tint: #3d211d;
+  --cat-electricity: #f0c95a;
+  --cat-water: #7bbbe8;
+  --cat-gas: #f29a6c;
+  --cat-arnona: #b3a5dc;
+  --cat-internet: #7fcbc1;
+  --cat-phone: #db9bc1;
+  --cat-cloud: #a3c1e0;
+  --cat-rent: #8fd1b5;
+  --cat-insurance: #d5c48c;
+  --cat-committee: #d6b29a;
+  --cat-other: #aba295;
   --shadow-card: none;
-  --shadow-sheet: 0 -8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-sheet: 0 -10px 30px rgba(0, 0, 0, 0.5);
+  --page-bg: #1a1714;
+  --scene-1: #5f9c86;
+  --scene-2: #3f6f5e;
+  --sun: #e8b64e;
   color-scheme: dark;
 }
 
@@ -92,6 +107,9 @@
   --color-on-apricot: var(--on-apricot);
   --color-apricot-ink: var(--apricot-ink);
   --color-apricot-tint: var(--apricot-tint);
+  --color-butter: var(--butter);
+  --color-lavender: var(--lavender);
+  --color-sky: var(--sky);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-tint: var(--warning-tint);
@@ -99,13 +117,13 @@
   --color-danger-tint: var(--danger-tint);
   --shadow-card: var(--shadow-card);
   --shadow-sheet: var(--shadow-sheet);
-  --radius-card: 20px;
-  --radius-control: 12px;
+  --radius-card: 28px;
+  --radius-control: 16px;
 }
 
 html,
 body {
-  background: var(--surface);
+  background: var(--page-bg) fixed, var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
@@ -124,7 +142,10 @@ body {
 
 .card {
   background: var(--surface-raised);
-  border-radius: 22px;
+  border-radius: 28px;
+  box-shadow: var(--shadow-card);
+}
+:root[data-theme='dark'] .card {
   border: 1px solid var(--line);
 }
 

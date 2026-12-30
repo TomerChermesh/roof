@@ -98,7 +98,7 @@ export function Layout() {
         </button>
       )}
 
-      <nav aria-label={t('nav.home')} className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur md:hidden">
+      <nav aria-label={t('nav.home')} className="pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[26px] bg-raised/95 shadow-[0_-6px_20px_rgba(43,58,53,0.06)] backdrop-blur md:hidden">
         <ul className="mx-auto flex max-w-lg">
           {tabs.map(({ to, label, icon: Icon, end }) => (
             <li key={to} className="flex-1">

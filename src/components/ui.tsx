@@ -14,7 +14,7 @@ export function CategoryIcon({ category, size = 40 }: { category: Category; size
   return (
     <span
       className="inline-flex shrink-0 items-center justify-center rounded-full"
-      style={{ width: size, height: size, color: `var(--cat-${category})`, background: `color-mix(in srgb, var(--cat-${category}) 14%, transparent)` }}
+      style={{ width: size, height: size, color: `var(--cat-${category})`, background: `color-mix(in srgb, var(--cat-${category}) 18%, var(--surface-raised))` }}
       aria-hidden="true"
     >
       <Icon size={size * 0.5} strokeWidth={1.75} />
@@ -44,7 +44,7 @@ export function Button({ variant = 'primary', className, children, ...rest }: Bu
     <button
       type="button"
       {...rest}
-      className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] px-4 text-[15px] font-medium transition-opacity disabled:opacity-50 active:opacity-80', styles[variant], className)}
+      className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium transition-opacity disabled:opacity-50 active:opacity-80', styles[variant], className)}
     >
       {children}
     </button>
@@ -109,7 +109,7 @@ export function Select({ children, ...props }: SelectHTMLAttributes<HTMLSelectEl
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 rounded-[14px] bg-sunken p-1">
+    <div role="tablist" aria-label={label} className="flex gap-1 rounded-full bg-sunken p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -117,7 +117,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           type="button"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn('min-h-9 flex-1 rounded-[11px] px-2 text-sm font-medium whitespace-nowrap transition-colors', value === o.value ? 'bg-pine text-on-pine' : 'text-muted')}
+          className={cn('min-h-9 flex-1 rounded-full px-2 text-sm font-medium whitespace-nowrap transition-colors', value === o.value ? 'bg-raised text-ink shadow-[0_2px_8px_rgba(43,58,53,0.08)] font-semibold' : 'text-muted')}
         >
           {o.label}
         </button>
@@ -128,7 +128,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 
 export function Chip({ active, children, onClick }: { active?: boolean; children: ReactNode; onClick?: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={cn('min-h-9 shrink-0 rounded-full border px-3 text-sm', active ? 'border-pine bg-pine-tint text-pine' : 'border-line bg-raised text-muted')}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={cn('min-h-9 shrink-0 rounded-full px-3.5 text-sm', active ? 'bg-pine-tint font-semibold text-pine' : 'bg-raised text-muted shadow-[0_2px_8px_rgba(240,138,93,0.08)]')}>
       {children}
     </button>
   )
