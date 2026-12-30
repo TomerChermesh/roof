@@ -37,6 +37,12 @@ function toAgorot(raw: string): number {
   return Math.round(Number(raw.replace(/,/g, '')) * 100)
 }
 
+/** A bill total: at least ₪5, and not a date written as year.month ("2024.06"). */
+function plausible(raw: string): boolean {
+  if (/^(19|20)\d{2}\.(0[1-9]|1[0-2])$/.test(raw.replace(/,/g, ''))) return false
+  return toAgorot(raw) >= 500
+}
+
 function nearestMoney(text: string, from: number, to: number): string | null {
   let best: { v: string; d: number } | null = null
   const win = text.slice(Math.max(0, from - 80), to + 80)
@@ -44,7 +50,7 @@ function nearestMoney(text: string, from: number, to: number): string | null {
   for (const m of win.matchAll(MONEY)) {
     const pos = offset + (m.index ?? 0)
     const d = pos < from ? from - (pos + m[0].length) : pos - to
-    if (toAgorot(m[1]) <= 0) continue
+    if (!plausible(m[1])) continue
     if (!best || d < best.d) best = { v: m[1], d }
   }
   return best?.v ?? null
@@ -71,7 +77,7 @@ export function readPdfBill(raw: string): PdfBill {
     // No readable labels (some PDFs encode Hebrew glyphs): the amount that repeats most is the
     // total, and between equally common ones the smaller is the period's, not the year's.
     const counts = new Map<string, number>()
-    for (const m of text.matchAll(MONEY)) if (m[1].includes('.') && toAgorot(m[1]) >= 1000) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1)
+    for (const m of text.matchAll(MONEY)) if (m[1].includes('.') && toAgorot(m[1]) >= 1000 && plausible(m[1])) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1)
     const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] || toAgorot(a[0]) - toAgorot(b[0]))
     if (ranked.length && ranked[0][1] >= 2) {
       amount = toAgorot(ranked[0][0])

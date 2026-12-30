@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractAmount, extractDueDate, extractPeriod, gmailQuery, htmlToText, parseEmail } from './receipts'
+import { cityName, extractAmount, extractDueDate, extractPeriod, gmailQuery, htmlToText, parseEmail } from './receipts'
 
 describe('extractAmount', () => {
   it('reads the labelled total in shekels', () => {
@@ -120,6 +120,15 @@ describe('apple receipt', () => {
   })
   it('never takes a year before a shekel sign as the amount', () => {
     expect(extractAmount('חודש דצמבר 2026 ש"ח\nסכום 45.50 ש"ח')).toEqual({ amount: 4550, currency: 'ILS' })
+  })
+})
+
+describe('cityName', () => {
+  it('keeps the city and drops the words after it', () => {
+    expect(cityName('עיריית הרצליה  קבלת תשלום')).toBe('עיריית הרצליה')
+    expect(cityName("עיריית רעננה מס' 123")).toBe('עיריית רעננה')
+    expect(cityName('עיריית הוד השרון חשבון ארנונה')).toBe('עיריית הוד השרון')
+    expect(cityName('מועצה מקומית כוכב יאיר')).toBe('מועצה מקומית כוכב יאיר')
   })
 })
 
