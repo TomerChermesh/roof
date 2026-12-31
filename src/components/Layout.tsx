@@ -101,7 +101,7 @@ export function Layout() {
           type="button"
           onClick={() => setAdding(true)}
           aria-label={t('add.title')}
-          className="fixed end-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-40 inline-flex size-14 items-center justify-center rounded-full bg-apricot text-on-apricot shadow-sheet active:scale-95 md:bottom-8"
+          className="fab fixed end-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-40 inline-flex size-14 items-center justify-center rounded-full bg-apricot text-on-apricot shadow-sheet active:scale-95 md:bottom-8"
         >
           <TbPlus size={28} strokeWidth={2} />
         </button>
