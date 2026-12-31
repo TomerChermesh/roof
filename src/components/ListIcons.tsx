@@ -207,3 +207,23 @@ export function BasketArt({ size = 26 }: P) {
     </svg>
   )
 }
+
+export function WrenchArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <path d="M18.5 4a5.5 5.5 0 0 0-5.2 7.3L4.8 19.8a2.5 2.5 0 0 0 3.5 3.5l8.5-8.5A5.5 5.5 0 0 0 24 9.5l-3.3 3.3-3.6-.9-.9-3.6L19.5 5z" fill="var(--sky)" stroke={ink} />
+      <circle cx="6.6" cy="21.5" r="1.1" fill="var(--apricot)" stroke="none" />
+    </svg>
+  )
+}
+
+export function RenewArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <path d="M7 3.5h9.5L22 9v13.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2z" fill="var(--butter)" stroke={ink} />
+      <path d="M16.5 3.5V9H22" fill="var(--surface-raised)" stroke={ink} />
+      <circle cx="13.5" cy="16.5" r="4.5" fill="var(--surface-raised)" stroke={ink} />
+      <path d="M13.5 14.2v2.5l1.6 1" stroke="var(--apricot-ink)" strokeWidth="1.8" />
+    </svg>
+  )
+}

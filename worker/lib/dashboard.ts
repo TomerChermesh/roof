@@ -67,7 +67,9 @@ export async function buildDashboard(env: Env, householdId: string, userId: stri
   }
   due.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 
-  const todayTasks = tasks.filter((t) => t.dueDate && t.dueDate <= today)
+  // A renewal shows up its reminder days before the date, so there's time to act on it
+  const showsFrom = (t: (typeof tasks)[number]) => (t.dueDate && t.kind === 'renewal' && t.remindDays ? addDays(t.dueDate, -t.remindDays) : t.dueDate)
+  const todayTasks = tasks.filter((t) => { const from = showsFrom(t); return from !== null && from <= today })
   const insights = buildInsights({
     today, month, open: openOnly, overdue, fixed, incomes, tasks, monthBalance, monthIncome,
     recent: recentBills.results as any[], members: members.results as any[], userId,

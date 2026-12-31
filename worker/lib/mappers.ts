@@ -68,6 +68,8 @@ export const toTask = (r: Row): Task => ({
   done: Boolean(r.done),
   doneAt: r.done_at,
   doneBy: r.done_by,
+  kind: (r.kind ?? 'regular') as Task['kind'],
+  remindDays: r.remind_days ?? null,
 })
 
 export const toEvent = (r: Row): CalendarEvent => ({

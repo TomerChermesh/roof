@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { TbCheck, TbChecklist, TbPlus, TbRepeat } from 'react-icons/tb'
-import type { Task } from '../../shared/types'
+import { daysBetween } from '../../shared/dates'
+import type { Task, TaskKind } from '../../shared/types'
+import { TASK_KIND_ART } from '../lib/taskKinds'
 import { TaskForm } from '../components/forms'
 import { TodoTabs } from '../components/TodoTabs'
 import { Sheet } from '../components/Sheet'
@@ -36,6 +38,7 @@ export function Tasks() {
   const { data: me } = useMe()
   const { data, error, loading, refresh } = useQuery<Task[]>('/tasks')
   const [filter, setFilter] = useState<Filter>('all')
+  const [kindFilter, setKindFilter] = useState<TaskKind | 'all'>('all')
   const [editing, setEditing] = useState<Task | null>(null)
   const [quick, setQuick] = useState('')
   const members = me?.members ?? []
@@ -43,7 +46,7 @@ export function Tasks() {
   const myId = me?.user.id
 
   const groups = useMemo(() => {
-    const list = (data ?? []).filter((x) => (filter === 'done' ? x.done : !x.done && (filter === 'all' || x.assigneeId === myId || !x.assigneeId)))
+    const list = (data ?? []).filter((x) => (kindFilter === 'all' || x.kind === kindFilter) && (filter === 'done' ? x.done : !x.done && (filter === 'all' || x.assigneeId === myId || !x.assigneeId)))
     if (filter === 'done') return [{ key: 'done', title: '', items: list.slice(0, 50) }]
     return [
       { key: 'overdue', title: t('tasks.overdue'), items: list.filter((x) => x.dueDate && x.dueDate < today) },
@@ -51,7 +54,7 @@ export function Tasks() {
       { key: 'later', title: '', items: list.filter((x) => x.dueDate && x.dueDate > today) },
       { key: 'none', title: t('tasks.noDate'), items: list.filter((x) => !x.dueDate) },
     ].filter((g) => g.items.length)
-  }, [data, filter, myId, today, t])
+  }, [data, filter, kindFilter, myId, today, t])
 
   const toggle = async (task: Task) => {
     setQueryData<Task[]>('/tasks', (old) => (old ?? []).map((x) => (x.id === task.id ? { ...x, done: !x.done } : x)))
@@ -82,6 +85,20 @@ export function Tasks() {
         ]}
       />
 
+      {(data ?? []).some((x) => x.kind !== 'regular') && (
+        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {(['all', 'maintenance', 'renewal'] as const).map((k) => {
+            const Art = k === 'all' ? null : TASK_KIND_ART[k]
+            return (
+              <button key={k} type="button" onClick={() => setKindFilter(k)} aria-pressed={kindFilter === k} className={cn('flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm', Art && 'ps-2', kindFilter === k ? 'bg-pine-tint font-semibold text-pine' : 'bg-raised text-muted shadow-[0_2px_8px_rgba(240,138,93,0.08)]')}>
+                {Art && <Art size={22} />}
+                {k === 'all' ? t('tasks.kinds.all') : t(`tasks.kind.${k}`)}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {filter !== 'done' && (
         <form onSubmit={addQuick} className="mt-4 flex gap-2">
           <Input value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={t('tasks.quick')} aria-label={t('tasks.quick')} />
@@ -107,9 +124,15 @@ export function Tasks() {
                     <div className="flex min-h-14 items-center gap-3 px-4 py-2">
                     <TaskCheck done={task.done} onToggle={() => void toggle(task)} label={task.title} />
                     <button type="button" onClick={() => setEditing(task)} className="min-w-0 flex-1 py-1 text-start">
-                      <p className={cn('truncate text-[15px]', task.done && 'text-muted line-through')}>{task.title}</p>
+                      <p className={cn('flex items-center gap-1.5 truncate text-[15px]', task.done && 'text-muted line-through')}>
+                        {task.kind !== 'regular' && (() => { const Art = TASK_KIND_ART[task.kind]; return <span className="shrink-0"><Art size={20} /></span> })()}
+                        <span className="truncate">{task.title}</span>
+                      </p>
                       <p className="flex items-center gap-1 text-xs text-muted">
                         {task.dueDate && g.key !== 'today' && <span className={cn(g.key === 'overdue' && 'text-danger')}>{shortDate(task.dueDate, lang, t)}</span>}
+                        {task.kind === 'renewal' && task.dueDate && task.dueDate > today && (
+                          <span className={cn('rounded-full px-1.5', task.remindDays && daysBetween(today, task.dueDate) <= task.remindDays ? 'bg-butter text-warning' : '')}>{t('tasks.inDays', { n: daysBetween(today, task.dueDate) })}</span>
+                        )}
                         {task.recurrence !== 'none' && (
                           <span className="inline-flex items-center gap-0.5">
                             <TbRepeat size={12} aria-hidden="true" />

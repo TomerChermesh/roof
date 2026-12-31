@@ -159,7 +159,7 @@ function resource(r: Resource) {
   })
 }
 
-const recurrence = oneOf(['none', 'daily', 'weekly', 'monthly', 'yearly'])
+const recurrence = oneOf(['none', 'daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'yearly'])
 
 // Bills have their own create, so a manual bill also lands under its fixed expense
 api.post('/bills', requireHousehold, async (c) => {
@@ -304,6 +304,8 @@ resource({
     assigneeId: { col: 'assignee_id', type: str(40) },
     dueDate: { col: 'due_date', type: { kind: 'date' } },
     recurrence: { col: 'recurrence', type: recurrence },
+    kind: { col: 'kind', type: oneOf(['regular', 'maintenance', 'renewal']) },
+    remindDays: { col: 'remind_days', type: int(0, 365) },
   },
   memberCols: ['assignee_id'],
   map: toTask,

@@ -1,11 +1,13 @@
 import { ask } from '../lib/confirm'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { CATEGORIES, DEFAULT_FREQUENCY, type Category, type Frequency } from '../../shared/categories'
-import type { Bill, BillStatus, CalendarEvent, FixedExpense, Income, Recurrence, Reminder, Task } from '../../shared/types'
+import type { Bill, BillStatus, CalendarEvent, FixedExpense, Income, Recurrence, Reminder, Task, TaskKind } from '../../shared/types'
 import { api, invalidate } from '../lib/api'
 import { agorotToInput, localDateOf, localToday, shekelsToAgorot } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { useMe } from '../lib/me'
+import { cn } from '../lib/cn'
+import { TASK_KIND_ART, TASK_KINDS } from '../lib/taskKinds'
 import { Button, Field, Input, Segmented, Select, Textarea, Toggle } from './ui'
 
 interface FormProps<T> {
@@ -315,6 +317,8 @@ export function TaskForm({ initial, onDone }: FormProps<Task>) {
   const [assigneeId, setAssigneeId] = useState(initial?.assigneeId ?? '')
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? '')
   const [recurrence, setRecurrence] = useState<Recurrence>(initial?.recurrence ?? 'none')
+  const [kind, setKind] = useState<TaskKind>(initial?.kind ?? 'regular')
+  const [remindDays, setRemindDays] = useState<number>(initial?.remindDays ?? 30)
   const [tried, setTried] = useState(false)
   const { pending, error, run } = useSubmit(['/tasks'], onDone)
 
@@ -325,12 +329,33 @@ export function TaskForm({ initial, onDone }: FormProps<Task>) {
       onSubmit={async () => {
         setTried(true)
         if (!title.trim()) return
-        const body = { title, notes: notes || null, assigneeId: assigneeId || null, dueDate: dueDate || null, recurrence }
+        const body = { title, notes: notes || null, assigneeId: assigneeId || null, dueDate: dueDate || null, recurrence, kind, remindDays: kind === 'renewal' ? remindDays : null }
         await run(() => (initial ? api(`/tasks/${initial.id}`, { method: 'PATCH', body }) : api('/tasks', { method: 'POST', body })))
       }}
       onDelete={initial ? () => run(() => api(`/tasks/${initial.id}`, { method: 'DELETE' })) : undefined}
     >
-      <Field label={t('f.title')} htmlFor="t-title" error={tried && !title.trim() ? t('f.required') : undefined}>
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('tasks.kind')}>
+        {TASK_KINDS.map((k) => {
+          const Art = TASK_KIND_ART[k]
+          return (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              onClick={() => {
+                setKind(k)
+                if (k === 'maintenance' && recurrence === 'none') setRecurrence('semiannual')
+              }}
+              className={cn('flex flex-col items-center gap-1 rounded-[18px] py-2.5 text-sm', kind === k ? 'bg-pine-tint font-semibold text-pine' : 'bg-sunken')}
+            >
+              <Art size={28} />
+              {t(`tasks.kind.${k}`)}
+            </button>
+          )
+        })}
+      </div>
+      <Field label={t('f.title')} htmlFor="t-title" hint={kind === 'maintenance' ? t('tasks.maintHint') : kind === 'renewal' ? t('tasks.renewHint') : undefined} error={tried && !title.trim() ? t('f.required') : undefined}>
         <Input id="t-title" value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
@@ -343,13 +368,24 @@ export function TaskForm({ initial, onDone }: FormProps<Task>) {
       </div>
       <Field label={t('f.repeat')} htmlFor="t-rep" hint={recurrence !== 'none' && !dueDate ? t('f.date') + ' · ' + t('f.required') : undefined}>
         <Select id="t-rep" value={recurrence} onChange={(e) => setRecurrence(e.target.value as Recurrence)}>
-          {(['none', 'daily', 'weekly', 'monthly', 'yearly'] as const).map((r) => (
+          {(['none', 'daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'yearly'] as const).map((r) => (
             <option key={r} value={r}>
               {t(`tasks.rec.${r}`)}
             </option>
           ))}
         </Select>
       </Field>
+      {kind === 'renewal' && (
+        <Field label={t('tasks.remind')} htmlFor="t-remind">
+          <Select id="t-remind" value={remindDays} onChange={(e) => setRemindDays(Number(e.target.value))}>
+            {[7, 14, 30, 60, 90].map((n) => (
+              <option key={n} value={n}>
+                {t('tasks.remindDays', { n })}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       <Field label={`${t('f.notes')} · ${t('common.optional')}`} htmlFor="t-notes">
         <Textarea id="t-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
