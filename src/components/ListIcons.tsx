@@ -227,3 +227,62 @@ export function RenewArt({ size = 26 }: P) {
     </svg>
   )
 }
+
+export function KeyArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <circle cx="9.5" cy="14" r="5.5" fill="var(--butter)" stroke={ink} />
+      <circle cx="9.5" cy="14" r="1.8" fill="var(--surface-raised)" stroke={ink} />
+      <path d="M15 14h9.5M21 14v3.5M24 14v2.5" stroke={ink} />
+      <circle cx="24" cy="9" r="2.2" fill="var(--apricot)" stroke="none" />
+    </svg>
+  )
+}
+
+export function WifiArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <circle cx="14" cy="14" r="11" fill="var(--sky)" stroke={ink} />
+      <path d="M8 12.5a8.5 8.5 0 0 1 12 0M10.3 15.3a5 5 0 0 1 7.4 0" stroke={ink} />
+      <circle cx="14" cy="18.6" r="1.6" fill="var(--apricot)" stroke="none" />
+    </svg>
+  )
+}
+
+export function PersonArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <circle cx="14" cy="10" r="4.8" fill="var(--apricot-tint)" stroke={ink} />
+      <path d="M5 24c.8-4.8 4.4-7.5 9-7.5s8.2 2.7 9 7.5z" fill="var(--pine-tint)" stroke={ink} />
+      <circle cx="21.5" cy="7" r="2.4" fill="var(--apricot)" stroke="none" />
+    </svg>
+  )
+}
+
+export function PlugArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <rect x="6" y="8.5" width="16" height="10" rx="4" fill="var(--lavender)" stroke={ink} />
+      <path d="M10.5 4v4.5M17.5 4v4.5M14 18.5v5.5" stroke={ink} />
+      <circle cx="14" cy="13.5" r="1.8" fill="var(--apricot)" stroke="none" />
+    </svg>
+  )
+}
+
+export function PinArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <path d="M14 25s8-7.2 8-13.5a8 8 0 0 0-16 0C6 17.8 14 25 14 25z" fill="var(--apricot-tint)" stroke={ink} />
+      <circle cx="14" cy="11.5" r="3" fill="var(--apricot)" stroke={ink} />
+    </svg>
+  )
+}
+
+export function HashArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <rect x="4" y="4" width="20" height="20" rx="6" fill="var(--butter)" stroke={ink} />
+      <path d="M11.5 8.5 10 19.5M18 8.5l-1.5 11M8.5 12.5h12M7.5 16h12" stroke={ink} />
+    </svg>
+  )
+}

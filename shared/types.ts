@@ -201,3 +201,46 @@ export interface ShoppingItem {
   addedBy: string | null
   createdAt: string
 }
+
+export type ContactRole = 'landlord' | 'committee' | 'plumber' | 'electrician' | 'locksmith' | 'handyman' | 'emergency' | 'other'
+
+export interface HouseInfo {
+  wifiName: string | null
+  wifiPassword: string | null
+  address: string | null
+  gateCode: string | null
+  parking: string | null
+  notes: string | null
+}
+
+export interface HouseContact {
+  id: string
+  role: ContactRole
+  name: string
+  phone: string | null
+  note: string | null
+}
+
+export interface HouseNumber {
+  id: string
+  label: string
+  value: string
+}
+
+export interface HouseAppliance {
+  id: string
+  name: string
+  model: string | null
+  boughtOn: string | null
+  warrantyUntil: string | null
+  note: string | null
+}
+
+export interface HouseCard {
+  info: HouseInfo
+  contacts: HouseContact[]
+  numbers: HouseNumber[]
+  appliances: HouseAppliance[]
+  /** Account numbers found in bill subjects that aren't on the card yet */
+  suggestions: { label: string; value: string }[]
+}

@@ -9,6 +9,7 @@ import { createHousehold, createInvite, deleteAccount, leaveHousehold } from '..
 import { FIXED_WITH_AVG, toBill, toEvent, toFixed, toIncome, toReminder, toTask } from '../lib/mappers'
 import { destroySession, requireHousehold, requireUser } from '../lib/session'
 import { linkFixedExpense, reconcileHousehold, settleMatchingBill, syncHousehold } from '../lib/sync'
+import { house } from './house'
 import { shopping } from './shopping'
 import { int, oneOf, readBody, str, ValidationError, type FieldSpec } from '../lib/validate'
 
@@ -451,3 +452,4 @@ api.post('/sync', requireHousehold, async (c) => {
 })
 
 api.route('/shopping', shopping)
+api.route('/house', house)
