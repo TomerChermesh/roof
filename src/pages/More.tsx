@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router'
-import { BellArt, ChatArt, DocArt, DoorArt, GearArt, HouseArt, ShieldArt } from '../components/ListIcons'
+import { BellArt, ChatArt, DocArt, DoorArt, GearArt, HouseArt, KeyArt, ShieldArt } from '../components/ListIcons'
 import { TbChevronLeft, TbChevronRight } from 'react-icons/tb'
 import { Footer } from '../components/Footer'
 import { InstallRow } from '../components/InstallPrompt'
@@ -17,6 +17,7 @@ export function More() {
 
   const rows = [
     { to: '/more/reminders', icon: BellArt, label: t('more.reminders') },
+    { to: '/more/house', icon: KeyArt, label: t('more.house') },
     { to: '/more/household', icon: HouseArt, label: t('more.household') },
     { to: '/more/settings', icon: GearArt, label: t('more.settings') },
     { to: '/feedback', icon: ChatArt, label: t('more.feedback') },
