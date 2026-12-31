@@ -2,9 +2,10 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { TbCheck, TbChecklist, TbPlus, TbRepeat } from 'react-icons/tb'
 import type { Task } from '../../shared/types'
 import { TaskForm } from '../components/forms'
+import { TodoTabs } from '../components/TodoTabs'
 import { Sheet } from '../components/Sheet'
 import { SwipeRow } from '../components/Swipe'
-import { Avatar, Card, Empty, ErrorState, IconButton, Input, PageHeader, Segmented, Spinner } from '../components/ui'
+import { Avatar, Card, Empty, ErrorState, IconButton, Input, Segmented, Spinner } from '../components/ui'
 import { api, invalidate, setQueryData, useQuery } from '../lib/api'
 import { localToday, shortDate } from '../lib/format'
 import { cn } from '../lib/cn'
@@ -69,7 +70,7 @@ export function Tasks() {
 
   return (
     <div>
-      <PageHeader title={t('tasks.title')} />
+      <TodoTabs />
       <Segmented
         label={t('tasks.title')}
         value={filter}

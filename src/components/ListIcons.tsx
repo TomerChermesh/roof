@@ -168,3 +168,42 @@ export function TrashArt({ size = 22 }: P) {
     </svg>
   )
 }
+
+export function BagArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <path d="M5.5 9.5h17l-1.3 13a2 2 0 0 1-2 1.8H8.8a2 2 0 0 1-2-1.8z" fill="var(--pine-tint)" stroke={ink} />
+      <path d="M10 12V8a4 4 0 0 1 8 0v4" stroke={ink} />
+      <circle cx="18.5" cy="17.5" r="2.6" fill="var(--apricot)" stroke="none" />
+    </svg>
+  )
+}
+
+export function PillArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <rect x="3" y="10" width="22" height="9" rx="4.5" transform="rotate(-35 14 14.5)" fill="var(--lavender)" stroke={ink} />
+      <path d="m11 10.5 6 7.5" stroke={ink} />
+      <circle cx="20" cy="21" r="2.4" fill="var(--apricot)" stroke="none" />
+    </svg>
+  )
+}
+
+export function SofaArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <path d="M6 13V10a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3" fill="var(--butter)" stroke={ink} />
+      <path d="M4 14.5a2 2 0 0 1 4 0V17h12v-2.5a2 2 0 0 1 4 0V21H4z" fill="var(--apricot-tint)" stroke={ink} />
+      <path d="M6.5 21v2.5M21.5 21v2.5" stroke={ink} />
+    </svg>
+  )
+}
+
+export function BasketArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <path d="M3.5 11h21l-2.2 11a2 2 0 0 1-2 1.5H7.7a2 2 0 0 1-2-1.5z" fill="var(--sky)" stroke={ink} />
+      <path d="M9 11 13 4.5M19 11l-4-6.5M10.5 15v4.5M14 15v4.5M17.5 15v4.5" stroke={ink} />
+    </svg>
+  )
+}

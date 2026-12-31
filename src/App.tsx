@@ -12,6 +12,7 @@ import { Welcome } from './pages/Welcome'
 
 const Money = lazy(() => import('./pages/Money').then((m) => ({ default: m.Money })))
 const Tasks = lazy(() => import('./pages/Tasks').then((m) => ({ default: m.Tasks })))
+const Shopping = lazy(() => import('./pages/Shopping').then((m) => ({ default: m.Shopping })))
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })))
 const More = lazy(() => import('./pages/More').then((m) => ({ default: m.More })))
 const Reminders = lazy(() => import('./pages/Reminders').then((m) => ({ default: m.Reminders })))
@@ -81,6 +82,7 @@ export default function App() {
                 <Route index element={<Dashboard />} />
                 <Route path="/money/*" element={<Money />} />
                 <Route path="/tasks" element={<Tasks />} />
+                <Route path="/tasks/shopping" element={<Shopping />} />
                 <Route path="/calendar" element={<CalendarPage />} />
                 <Route path="/more" element={<More />} />
                 <Route path="/more/reminders" element={<Reminders />} />
