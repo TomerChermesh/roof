@@ -212,3 +212,25 @@ textarea {
     transition: none !important;
   }
 }
+
+/* Typing: the keyboard takes the bottom of the screen, so the bottom bar and the add button step aside */
+.kb-open nav.fixed,
+.kb-open .fab {
+  display: none;
+}
+
+/* In a sheet the save row stays above the keyboard while the fields scroll */
+.sheet-body form > :last-child:has(> button[type='submit']),
+.sheet-body form > button[type='submit']:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-raised);
+  box-shadow: 0 -8px 16px -12px rgba(43, 58, 53, 0.25);
+}
+.sheet-body form:has(> :last-child > button[type='submit']),
+.sheet-body form:has(> button[type='submit']:last-child) {
+  padding-bottom: 0;
+}
