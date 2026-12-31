@@ -61,7 +61,9 @@ export function IconButton({ label, children, className, ...rest }: ButtonHTMLAt
 }
 
 export function Card({ children, className, as: As = 'section' }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' }) {
-  return <As className={cn('card p-4', className)}>{children}</As>
+  // 'p-0' is for cards that hold a list edge to edge; Tailwind can't tell which padding wins, so drop the default
+  const flush = /(^|\s)!?p-0(\s|$)/.test(className ?? '')
+  return <As className={cn('card', flush ? 'overflow-hidden' : 'p-4', className)}>{children}</As>
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {

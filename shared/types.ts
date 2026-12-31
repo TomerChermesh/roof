@@ -1,7 +1,8 @@
 import type { Category, Frequency } from './categories'
 
 export type BillStatus = 'open' | 'paid' | 'autopay'
-export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'
+export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'semiannual' | 'yearly'
+export type TaskKind = 'regular' | 'maintenance' | 'renewal'
 export type Lang = 'he' | 'en'
 
 export interface Member {
@@ -81,6 +82,9 @@ export interface Task {
   done: boolean
   doneAt: string | null
   doneBy: string | null
+  kind: TaskKind
+  /** For renewals: how many days before the date it starts showing up */
+  remindDays: number | null
 }
 
 export interface CalendarEvent {

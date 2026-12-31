@@ -53,6 +53,10 @@ export function nextOccurrence(date: string, recurrence: string): string | null 
       return addDays(date, 7)
     case 'monthly':
       return addMonths(date, 1)
+    case 'quarterly':
+      return addMonths(date, 3)
+    case 'semiannual':
+      return addMonths(date, 6)
     case 'yearly':
       return addMonths(date, 12)
     default:
