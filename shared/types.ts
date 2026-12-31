@@ -178,3 +178,22 @@ export interface SyncResult {
   errors: string[]
   lastSyncAt: string | null
 }
+
+export interface ShoppingList {
+  id: string
+  name: string
+  kind: import('./shopping').ListKind
+  openCount: number
+}
+
+export interface ShoppingItem {
+  id: string
+  listId: string
+  name: string
+  qty: string | null
+  note: string | null
+  aisle: import('./shopping').Aisle
+  checked: boolean
+  addedBy: string | null
+  createdAt: string
+}

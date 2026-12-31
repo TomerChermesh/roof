@@ -92,7 +92,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 
 const control = 'min-h-11 w-full rounded-[12px] border border-line bg-sunken px-3 text-ink placeholder:text-muted/70 focus:border-pine focus:outline-none'
 
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+export function Input(props: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
   return <input {...props} className={cn(control, props.className)} />
 }
 
