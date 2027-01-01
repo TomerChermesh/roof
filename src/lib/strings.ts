@@ -8,6 +8,7 @@ export const he = {
   'nav.home': 'בית',
   'nav.money': 'כסף',
   'nav.tasks': 'משימות',
+  'nav.lists': 'רשימות',
   'nav.calendar': 'לוח שנה',
   'nav.more': 'עוד',
 
@@ -480,6 +481,7 @@ export const en: Record<StringKey, string> = {
   'nav.home': 'Home',
   'nav.money': 'Money',
   'nav.tasks': 'Tasks',
+  'nav.lists': 'Lists',
   'nav.calendar': 'Calendar',
   'nav.more': 'More',
   'common.save': 'Save',

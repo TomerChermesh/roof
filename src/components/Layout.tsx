@@ -42,7 +42,7 @@ export function Layout() {
   const tabs = [
     { to: '/', label: t('nav.home'), icon: HomeIcon, end: true },
     { to: '/money', label: t('nav.money'), icon: MoneyIcon },
-    { to: '/tasks', label: t('nav.tasks'), icon: TasksIcon },
+    { to: '/tasks', label: t('nav.lists'), icon: TasksIcon },
     { to: '/calendar', label: t('nav.calendar'), icon: CalendarIcon },
     { to: '/more', label: t('nav.more'), icon: MoreIcon },
   ]
