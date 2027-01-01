@@ -472,7 +472,9 @@ export function ReminderForm({ initial, onDone }: FormProps<Reminder>) {
   const [recurrence, setRecurrence] = useState<Recurrence>(initial?.recurrence ?? 'monthly')
   const [active, setActive] = useState(initial?.active ?? true)
   const [tried, setTried] = useState(false)
-  const { pending, error, run } = useSubmit(['/reminders'], onDone)
+  const { pending, error, run } = useSubmit(['/reminders', '/tasks'], onDone)
+  // A reminder that isn't a payment is a task: it's saved in the tasks, where it can be assigned and ticked off
+  const asTask = kind === 'other'
 
   return (
     <FormShell
@@ -481,6 +483,13 @@ export function ReminderForm({ initial, onDone }: FormProps<Reminder>) {
       onSubmit={async () => {
         setTried(true)
         if (!title.trim() || !nextDue) return
+        if (asTask) {
+          await run(async () => {
+            await api('/tasks', { method: 'POST', body: { title, dueDate: nextDue, recurrence, kind: 'regular' } })
+            if (initial) await api(`/reminders/${initial.id}`, { method: 'DELETE' })
+          })
+          return
+        }
         const body = { title, kind, amount: amount ? shekelsToAgorot(amount) : null, nextDue, recurrence, active }
         await run(() => (initial ? api(`/reminders/${initial.id}`, { method: 'PATCH', body }) : api('/reminders', { method: 'POST', body })))
       }}
@@ -501,13 +510,16 @@ export function ReminderForm({ initial, onDone }: FormProps<Reminder>) {
           ]}
         />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      {asTask && <p className="-mt-2 rounded-[14px] bg-pine-tint px-3 py-2 text-sm text-pine">{t('rem.asTask')}</p>}
+      <div className={cn('grid gap-3', !asTask && 'grid-cols-2')}>
         <Field label={t('f.date')} htmlFor="r-date">
           <Input id="r-date" type="date" value={nextDue} onChange={(e) => setNextDue(e.target.value)} />
         </Field>
-        <Field label={`${t('f.amount')} · ${t('common.optional')}`} htmlFor="r-amt">
-          <Input id="r-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" className="tabular text-start" />
-        </Field>
+        {!asTask && (
+          <Field label={`${t('f.amount')} · ${t('common.optional')}`} htmlFor="r-amt">
+            <Input id="r-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" className="tabular text-start" />
+          </Field>
+        )}
       </div>
       <Field label={t('f.repeat')} htmlFor="r-rep">
         <Select id="r-rep" value={recurrence} onChange={(e) => setRecurrence(e.target.value as Recurrence)}>
@@ -518,7 +530,7 @@ export function ReminderForm({ initial, onDone }: FormProps<Reminder>) {
           ))}
         </Select>
       </Field>
-      {initial && (
+      {initial && !asTask && (
         <div className="flex items-center justify-between">
           <span className="text-[15px]">{t('f.active')}</span>
           <Toggle checked={active} onChange={setActive} label={t('f.active')} />

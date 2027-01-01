@@ -35,7 +35,7 @@ export async function buildDashboard(env: Env, householdId: string, userId: stri
     db.prepare(`SELECT COALESCE(SUM(amount),0) AS total FROM bills WHERE household_id = ? AND currency = 'ILS' AND substr(issue_date,1,7) = ?`).bind(householdId, month),
     db.prepare(FIXED_WITH_AVG + ' AND f.active = 1').bind(householdId),
     db.prepare('SELECT * FROM incomes WHERE household_id = ?').bind(householdId),
-    db.prepare('SELECT * FROM reminders WHERE household_id = ? AND active = 1 AND next_due <= ? ORDER BY next_due').bind(householdId, in14),
+    db.prepare("SELECT * FROM reminders WHERE household_id = ? AND active = 1 AND kind IN ('rent', 'payment') AND next_due <= ? ORDER BY next_due").bind(householdId, in14),
     db.prepare('SELECT * FROM tasks WHERE household_id = ? AND done = 0 ORDER BY COALESCE(due_date, "9999"), created_at').bind(householdId),
     db.prepare(`SELECT COUNT(*) AS n FROM tasks WHERE household_id = ? AND done = 1 AND done_at >= ?`).bind(householdId, addDays(today, -7)),
     db.prepare('SELECT * FROM events WHERE household_id = ? AND ends_at >= ? AND starts_at <= ? ORDER BY starts_at LIMIT 8').bind(householdId, today, addDays(today, 7) + 'T23:59'),
