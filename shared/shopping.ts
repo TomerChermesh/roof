@@ -3,8 +3,23 @@
 export const LIST_KINDS = ['grocery', 'pharm', 'home', 'other'] as const
 export type ListKind = (typeof LIST_KINDS)[number]
 
-export const AISLES = ['produce', 'dairy', 'bakery', 'meat', 'frozen', 'pantry', 'drinks', 'snacks', 'baby', 'hygiene', 'pharmacy', 'cleaning', 'home', 'other'] as const
+export const AISLES = [
+  'produce', 'dairy', 'bakery', 'meat', 'frozen', 'pantry', 'drinks', 'snacks', 'baby', 'hygiene', 'pharmacy', 'cleaning', 'home',
+  'vitamins', 'firstaid', 'oral', 'cosmetics',
+  'laundry', 'kitchen', 'electric', 'textile', 'tools', 'garden', 'storage',
+  'other',
+] as const
 export type Aisle = (typeof AISLES)[number]
+
+/** Each kind of list has its own departments, in the order you walk the store. */
+export const AISLES_BY_KIND: Record<ListKind, readonly Aisle[]> = {
+  grocery: ['produce', 'dairy', 'bakery', 'meat', 'frozen', 'pantry', 'drinks', 'snacks', 'baby', 'hygiene', 'pharmacy', 'cleaning', 'home', 'other'],
+  pharm: ['pharmacy', 'vitamins', 'firstaid', 'hygiene', 'oral', 'cosmetics', 'baby', 'other'],
+  home: ['cleaning', 'laundry', 'kitchen', 'storage', 'electric', 'textile', 'tools', 'garden', 'other'],
+  other: ['other'],
+}
+
+export const aislesFor = (kind: ListKind) => AISLES_BY_KIND[kind] ?? AISLES_BY_KIND.grocery
 
 export const AISLE_LABELS: Record<Aisle, { he: string; en: string }> = {
   produce: { he: 'פירות וירקות', en: 'Fruit & veg' },
@@ -20,11 +35,34 @@ export const AISLE_LABELS: Record<Aisle, { he: string; en: string }> = {
   pharmacy: { he: 'תרופות', en: 'Medicine' },
   cleaning: { he: 'ניקיון', en: 'Cleaning' },
   home: { he: 'לבית', en: 'Home' },
+  vitamins: { he: 'ויטמינים ותוספים', en: 'Vitamins & supplements' },
+  firstaid: { he: 'עזרה ראשונה', en: 'First aid' },
+  oral: { he: 'היגיינת הפה', en: 'Oral care' },
+  cosmetics: { he: 'איפור ובישום', en: 'Makeup & fragrance' },
+  laundry: { he: 'כביסה', en: 'Laundry' },
+  kitchen: { he: 'כלי מטבח', en: 'Kitchenware' },
+  electric: { he: 'חשמל ותאורה', en: 'Electrical & lighting' },
+  textile: { he: 'טקסטיל', en: 'Linens & textiles' },
+  tools: { he: 'כלי עבודה ותיקונים', en: 'Tools & repairs' },
+  garden: { he: 'גינה ומרפסת', en: 'Garden & balcony' },
+  storage: { he: 'אחסון וארגון', en: 'Storage' },
   other: { he: 'אחר', en: 'Other' },
 }
 
 // Words that place an item in an aisle. Checked in order, so more specific aisles come first.
+// Only the aisles of the list's kind are tried.
 const AISLE_WORDS: [Aisle, RegExp][] = [
+  ['vitamins', /ויטמין|אומגה|מגנזיום|ברזל|סידן|תוסף|פרוביוטיק|vitamin|omega|magnesium|probiotic/i],
+  ['firstaid', /פלסטר|תחבושת\s*אלסטית|(?:^|\s)גזה|מדחום|יוד|פולידין|אלכוהול\s*לחיטוי|חיטוי|משחה\s*לכוויות|plaster|bandage|thermometer/i],
+  ['oral', /משחת\s*שיניים|מברשת\s*שיניים|חוט\s*דנטלי|מי\s*פה|toothpaste|toothbrush|floss|mouthwash/i],
+  ['cosmetics', /איפור|מסקרה|שפתון|(?:^|\s)לק(?:\s|$)|בושם|אודם|פודרה|מייק\s*אפ|אייליינר|makeup|mascara|lipstick|perfume/i],
+  ['laundry', /כביסה|מסיר\s*כתמים|אטבים|מתקן\s*ייבוש|סל\s*כביסה|laundry|stain/i],
+  ['storage', /קופס(?:ת|אות)\s*אחסון|סלסל|ארגונית|קולבים|מדף|(?:^|\s)ווים?(?:\s|$)|storage|hanger|basket/i],
+  ['kitchen', /(?:^|\s)סיר|מחבת|סכו"ם|סכו״ם|צלחות|כוסות|קרש\s*חיתוך|קופסאות\s*אוכל|(?:^|\s)מזלג|(?:^|\s)כפות|כפיות|קערה|קערות|מסננת|קומקום|פומפייה|תבנית|pan|pot|plates|cutlery|mug/i],
+  ['electric', /נורה|נורות|סוללות|כבל|מטען|מפצל|מאריך|מנורה|שקע|battery|bulb|charger|cable/i],
+  ['textile', /מגבת|מגבות(?!\s*נייר)|מצעים|סדין|ציפית|כרית|שמיכה|וילון|שטיח|(?:^|\s)מפה|towel|sheets|pillow|blanket|curtain/i],
+  ['tools', /מברג|פטיש|ברגים|דיבל|מקדחה|(?:^|\s)דבק|סיליקון|(?:^|\s)צבע|סרט\s*(?:הדבקה|בידוד|דביק)|מטר\s*מתקפל|פלייר|screwdriver|hammer|screws|glue|tape|paint/i],
+  ['garden', /עציץ|אדמה\s*לעציצים|(?:^|\s)אדמה|דשן|זרעים|השקיה|צמח|שתיל|plant|soil|seeds|fertilizer/i],
   ['baby', /חיתול|מטרנה|סימילאק|מגבונ|מוצץ|בקבוק\s*לתינוק|דייסה|diaper|wipes|formula/i],
   ['pharmacy', /אקמול|נורופן|אדוויל|תרופ|ויטמין|פלסטר|סירופ|טיפות|אנטיביוטיקה|מדחום|paracetamol|vitamin|ibuprofen/i],
   ['hygiene', /שמפו|מרכך|סבון\s*(?:גוף|ידיים)|משחת\s*שיניים|מברשת\s*שיניים|דאודורנט|תחבושות|טמפון|קרם|גילוח|סכין\s*גילוח|צמר\s*גפן|מקלוני\s*אוזניים|shampoo|toothpaste|deodorant/i],
@@ -40,10 +78,14 @@ const AISLE_WORDS: [Aisle, RegExp][] = [
   ['pantry', /אורז|פסטה|ספגטי|קמח|סוכר|מלח|שמן|רסק|טונה|תירס|חומוס|טחינה|דבש|ריבה|ממרח|קורנפלקס|דגני|קוואקר|עדשים|פתיתים|קוסקוס|תבלין|פפריקה|כמון|רוטב|קטשופ|מיונז|חרדל|זיתים|שימורי|rice|pasta|flour|sugar|salt|oil|sauce|cereal|honey/i],
 ]
 
-/** The aisle an item belongs in, by its name. */
-export function aisleFor(name: string): Aisle {
-  return AISLE_WORDS.find(([, re]) => re.test(name))?.[0] ?? 'other'
+/** The aisle an item belongs in, by its name and the kind of list it's on. */
+export function aisleFor(name: string, kind: ListKind = 'grocery'): Aisle {
+  const allowed = aislesFor(kind)
+  return AISLE_WORDS.find(([a, re]) => allowed.includes(a) && re.test(name))?.[0] ?? 'other'
 }
+
+/** The item's stored aisle if it belongs to this kind of list, otherwise a fresh guess. */
+export const aisleOn = (item: { name: string; aisle: Aisle }, kind: ListKind): Aisle => (aislesFor(kind).includes(item.aisle) ? item.aisle : aisleFor(item.name, kind))
 
 /** "2 חלב 3%" → qty "2", name "חלב 3%". "חלב 3%" stays whole. "x3" or "×3" at the end counts too. */
 export function parseItem(raw: string): { name: string; qty: string | null } {

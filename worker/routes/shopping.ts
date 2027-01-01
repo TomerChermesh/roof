@@ -1,7 +1,7 @@
 // Shopping lists, their items, and the household's buying history (for suggestions).
 
 import { Hono, type Context } from 'hono'
-import { aisleFor, AISLES, LIST_KINDS, nameKey, parseItem, type Aisle, type ListKind } from '../../shared/shopping'
+import { aisleFor, aislesFor, AISLES, LIST_KINDS, nameKey, parseItem, type Aisle, type ListKind } from '../../shared/shopping'
 import type { ShoppingItem, ShoppingList } from '../../shared/types'
 import type { AppEnv } from '../env'
 import { newId } from '../lib/crypto'
@@ -106,7 +106,7 @@ shopping.post('/lists/:id/items', async (c) => {
     return c.json(toItem({ ...dup, qty: qty ?? dup.qty }))
   }
   const id = newId()
-  const aisle = known?.aisle ?? aisleFor(name)
+  const aisle = known && aislesFor(list.kind).includes(known.aisle) ? known.aisle : aisleFor(name, list.kind)
   await c.env.DB.prepare('INSERT INTO shopping_items (id, household_id, list_id, name, qty, aisle, added_by) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, hid(c), list.id, name, qty, aisle, c.get('user').id).run()
   const row = await c.env.DB.prepare('SELECT * FROM shopping_items WHERE id = ?').bind(id).first<ItemRow>()
   return c.json(toItem(row as ItemRow), 201)

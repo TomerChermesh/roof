@@ -33,29 +33,38 @@ export function installKeyboard() {
   const root = document.documentElement
   const vv = window.visualViewport
 
+  // Only react to the keyboard opening or closing, not to every pixel of its animation or of page panning:
+  // small changes are ignored, so the layout doesn't shake while typing.
+  let last = { kb: -1, vvh: -1 }
   const update = () => {
-    const visible = vv ? vv.height : window.innerHeight
-    const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0
+    const vvh = Math.round(vv ? vv.height : window.innerHeight)
+    let kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0
+    if (kb < 120) kb = 0
+    if (Math.abs(kb - last.kb) < 40 && Math.abs(vvh - last.vvh) < 40) return
+    last = { kb, vvh }
     root.style.setProperty('--kb', `${kb}px`)
-    root.style.setProperty('--vvh', `${Math.round(visible)}px`)
-    root.classList.toggle('kb-open', kb > 120 || (isTextField(document.activeElement) && matchMedia('(pointer: coarse)').matches && kb > 0))
+    root.style.setProperty('--vvh', `${vvh}px`)
+    root.classList.toggle('kb-open', kb > 0)
   }
   update()
   vv?.addEventListener('resize', update)
-  vv?.addEventListener('scroll', update)
   window.addEventListener('resize', update)
 
-  // Scroll the field into view once the keyboard has finished opening.
+  // Once the keyboard has finished opening, scroll the field into view, only if it's actually hidden.
   document.addEventListener('focusin', (e) => {
     const el = e.target as Element
-    if (!isTextField(el) && !(el instanceof HTMLSelectElement)) return
-    update()
+    if (!isTextField(el)) return
     setTimeout(() => {
       update()
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    }, 320)
+      if (document.activeElement !== el) return
+      const r = el.getBoundingClientRect()
+      const top = vv ? vv.offsetTop : 0
+      const bottom = top + (vv ? vv.height : window.innerHeight)
+      // Leave room for a pinned save row under the field
+      if (r.top < top + 8 || r.bottom > bottom - 80) el.scrollIntoView({ block: 'nearest' })
+    }, 350)
   })
-  document.addEventListener('focusout', () => setTimeout(update, 60))
+  document.addEventListener('focusout', () => setTimeout(update, 120))
 
   // Enter → next field; on the last field the form submits as usual.
   document.addEventListener('keydown', (e) => {
