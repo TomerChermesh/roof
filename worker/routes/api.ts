@@ -10,6 +10,8 @@ import { FIXED_WITH_AVG, toBill, toEvent, toFixed, toIncome, toReminder, toTask 
 import { destroySession, requireHousehold, requireUser } from '../lib/session'
 import { linkFixedExpense, reconcileHousehold, settleMatchingBill, syncHousehold } from '../lib/sync'
 import { house } from './house'
+import { subscriptions } from './subscriptions'
+import { buildWeekly } from '../lib/weekly'
 import { shopping } from './shopping'
 import { int, oneOf, readBody, str, ValidationError, type FieldSpec } from '../lib/validate'
 
@@ -393,6 +395,7 @@ resource({
 // ---------- Dashboard & stats ----------
 
 api.get('/dashboard', requireHousehold, async (c) => c.json(await buildDashboard(c.env, hid(c), c.get('user').id)))
+api.get('/weekly', requireHousehold, async (c) => c.json(await buildWeekly(c.env, hid(c))))
 api.get('/stats', requireHousehold, async (c) => c.json(await buildStats(c.env, hid(c))))
 
 // ---------- Google & sync ----------
@@ -453,3 +456,4 @@ api.post('/sync', requireHousehold, async (c) => {
 
 api.route('/shopping', shopping)
 api.route('/house', house)
+api.route('/subscriptions', subscriptions)

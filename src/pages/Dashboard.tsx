@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { TbArrowLeft, TbArrowRight } from 'react-icons/tb'
 import type { ShoppingList, Dashboard as DashboardData, DueItem, Insight } from '../../shared/types'
 import { InsightCard } from '../components/InsightCard'
-import { BagArt, MailArt } from '../components/ListIcons'
+import { BagArt, MailArt, SunriseArt } from '../components/ListIcons'
+import { WeeklySheet } from '../components/WeeklySheet'
+import { weekKey } from '../lib/week'
+import { CountAmount } from '../components/CountUp'
 import { SwipeRow } from '../components/Swipe'
 import { Amount, Avatar, Card, CategoryIcon, ErrorState, Segmented, Spinner, StatusPill } from '../components/ui'
 import { api, invalidate, setQueryData, useQuery } from '../lib/api'
@@ -71,6 +74,23 @@ export function Dashboard() {
   const members = me?.members ?? []
   const firstName = me?.user.name.split(' ')[0] ?? ''
   const today = localToday()
+  const thisWeek = weekKey(today)
+  // The weekly summary opens by itself the first time each week, once per device
+  const [weekly, setWeekly] = useState(() => {
+    try {
+      return localStorage.getItem('roof.weekly') !== thisWeek
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    if (!weekly) return
+    try {
+      localStorage.setItem('roof.weekly', thisWeek)
+    } catch {
+      /* storage unavailable */
+    }
+  }, [weekly, thisWeek])
 
   if (loading) return <Spinner label={t('common.loading')} />
   if (error || !data) return <ErrorState onRetry={refresh} />
@@ -128,10 +148,17 @@ export function Dashboard() {
         ].map((x) => (
           <Link key={x.label} to={x.to} className={cn('flex min-h-[64px] flex-col justify-center gap-0.5 rounded-[20px] px-2 py-2.5 text-center', x.bg)}>
             <span className="truncate text-[11px] text-ink/70">{x.label}</span>
-            <Amount whole value={x.value} className="text-[15px] font-semibold" />
+            <CountAmount whole value={x.value} className="text-[15px] font-semibold" />
           </Link>
         ))}
       </div>
+
+      <button type="button" onClick={() => setWeekly(true)} className="flex min-h-12 items-center gap-3 rounded-[18px] bg-butter px-4 text-start text-sm">
+        <span className="shrink-0"><SunriseArt /></span>
+        <span className="flex-1">{t('weekly.open')}</span>
+        <Arrow size={18} className="text-pine" aria-hidden="true" />
+      </button>
+      <WeeklySheet open={weekly} onClose={() => setWeekly(false)} />
 
       {shoppingCount > 0 && (
         <Link to="/tasks/shopping" className="flex min-h-12 items-center gap-3 rounded-[18px] bg-pine-tint px-4 text-sm">

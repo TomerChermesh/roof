@@ -244,3 +244,60 @@ export interface HouseCard {
   /** Account numbers found in bill subjects that aren't on the card yet */
   suggestions: { label: string; value: string }[]
 }
+
+export interface WeeklyItem {
+  kind: 'bill' | 'task' | 'event' | 'renewal'
+  id: string
+  title: string
+  date: string
+  amount?: number
+  time?: string | null
+}
+
+export interface WeeklySummary {
+  /** Sunday to Saturday of the current week */
+  weekStart: string
+  weekEnd: string
+  ahead: {
+    billsCount: number
+    billsTotal: number
+    overdueCount: number
+    tasksCount: number
+    eventsCount: number
+    shoppingCount: number
+    items: WeeklyItem[]
+  }
+  past: {
+    paidCount: number
+    paidTotal: number
+    newBillsCount: number
+    newBillsTotal: number
+    tasksDone: number
+    topDoer: { userId: string; name: string; count: number } | null
+  }
+  /** Subscriptions whose price went up, for one line in the summary */
+  priceUps: { provider: string; pct: number }[]
+}
+
+export interface SubscriptionRow {
+  key: string
+  provider: string
+  category: import('./categories').Category
+  currency: string
+  cadence: 'monthly' | 'bimonthly' | 'yearly'
+  amount: number
+  monthly: number
+  first: string
+  last: string
+  next: string
+  total12: number
+  steps: { from: string; amount: number }[]
+  active: boolean
+  priceUp: { from: number; to: number; since: string; pct: number } | null
+  /** Paid for a year or more and not confirmed in the last year */
+  askStillUsing: boolean
+  isNew: boolean
+  renewsSoon: boolean
+  /** Entered by hand as a fixed expense, with no bills from email */
+  manual: boolean
+}
