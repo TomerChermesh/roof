@@ -3,7 +3,7 @@
 export const he = {
   appName: 'Roof',
   appNameLatin: 'Roof',
-  tagline: 'ניהול משק בית משותף',
+  tagline: 'כל הבית תחת גג אחד',
 
   'nav.home': 'בית',
   'nav.money': 'כסף',
@@ -45,7 +45,7 @@ export const he = {
   'common.everyone': 'כולם',
   'common.back': 'חזרה',
 
-  'login.title': 'החשבונות, המשימות והיומן של הבית',
+  'login.title': 'כל הבית תחת גג אחד',
   'login.lead': 'Roof מושך חשבונות חשמל, מים וארנונה מ-Gmail ומסדר אותם ליד המשימות והיומן המשותף של כל מי שגר בבית.',
   'login.google': 'כניסה עם Google',
   'login.f1': 'חשבונות חשמל, מים, ארנונה ועוד נמשכים מהמייל',
@@ -518,7 +518,7 @@ export type StringKey = keyof typeof he
 export const en: Record<StringKey, string> = {
   appName: 'Roof',
   appNameLatin: 'Roof',
-  tagline: 'Shared household management',
+  tagline: 'The whole home under one roof',
   'nav.home': 'Home',
   'nav.money': 'Money',
   'nav.tasks': 'Tasks',
@@ -557,7 +557,7 @@ export const en: Record<StringKey, string> = {
   'common.unassigned': 'Unassigned',
   'common.everyone': 'Everyone',
   'common.back': 'Back',
-  'login.title': 'Your home’s bills, tasks and calendar',
+  'login.title': 'The whole home under one roof',
   'login.lead': 'Roof pulls electricity, water and arnona bills from Gmail and keeps them next to the tasks and calendar everyone at home shares.',
   'login.google': 'Sign in with Google',
   'login.f1': 'Electricity, water, arnona and more, pulled from your email',
