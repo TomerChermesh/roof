@@ -2,7 +2,7 @@
 
 # Roof
 
-**כל הבית תחת גג אחד** (the whole home under one roof). Shared household management: Bills, fixed expenses and income, tasks, a shared calendar and reminders, on one dashboard that tells the household what needs attention. Bills and receipts (electricity, water, arnona, gas, internet, phones, cloud) come in from Gmail on their own.
+**כל הבית תחת גג אחד** (Everything under one roof). Shared household management: Bills, fixed expenses and income, tasks, a shared calendar and reminders, on one dashboard that tells the household what needs attention. Bills and receipts (electricity, water, arnona, gas, internet, phones, cloud) come in from Gmail on their own.
 
 **Live:** [roof.tomerchermesh.com](https://roof.tomerchermesh.com)
 
