@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { TbBrandWhatsapp, TbChevronDown, TbPlus } from 'react-icons/tb'
-import { AISLE_LABELS, AISLES, LIST_KINDS, type Aisle, type ListKind } from '../../shared/shopping'
+import { AISLE_LABELS, aisleOn, aislesFor, LIST_KINDS, type Aisle, type ListKind } from '../../shared/shopping'
 import type { ShoppingItem, ShoppingList } from '../../shared/types'
 import { BagArt, BasketArt, PillArt, SofaArt } from '../components/ListIcons'
 import { Sheet } from '../components/Sheet'
@@ -53,7 +53,10 @@ export function Shopping() {
 
   const open = useMemo(() => (data?.items ?? []).filter((i) => !i.checked), [data])
   const cart = useMemo(() => (data?.items ?? []).filter((i) => i.checked), [data])
-  const byAisle = useMemo(() => AISLES.map((a) => ({ aisle: a, items: open.filter((i) => i.aisle === a) })).filter((g) => g.items.length), [open])
+  const kind: ListKind = list?.kind ?? 'grocery'
+  const byAisle = useMemo(() => aislesFor(kind).map((a) => ({ aisle: a, items: open.filter((i) => aisleOn(i, kind) === a) })).filter((g) => g.items.length), [open, kind])
+  // A list with one department (or "other" only) needs no department headings
+  const showAisles = byAisle.length > 1 || (byAisle.length === 1 && byAisle[0].aisle !== 'other')
   const onList = new Set((data?.items ?? []).filter((i) => !i.checked).map((i) => i.name.trim().toLowerCase()))
   const usual = (data?.usual ?? []).filter((u) => !onList.has(u.name.trim().toLowerCase()))
   const typed = text.trim().toLowerCase()
@@ -94,7 +97,7 @@ export function Shopping() {
   }
   const share = () => {
     if (!list) return
-    const lines = [`*${list.name}*`, ...byAisle.flatMap((g) => [``, `_${AISLE_LABELS[g.aisle][lang]}_`, ...g.items.map((i) => `• ${i.qty ? `${i.qty} ` : ''}${i.name}${i.note ? ` (${i.note})` : ''}`)])]
+    const lines = [`*${list.name}*`, ...byAisle.flatMap((g) => [``, ...(showAisles ? [`_${AISLE_LABELS[g.aisle][lang]}_`] : []), ...g.items.map((i) => `• ${i.qty ? `${i.qty} ` : ''}${i.name}${i.note ? ` (${i.note})` : ''}`)])]
     window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener')
   }
 
@@ -139,7 +142,7 @@ export function Shopping() {
               <li key={s.name}>
                 <button type="button" role="option" aria-selected="false" onClick={() => void add(s.name)} className="flex min-h-11 w-full items-center justify-between px-4 text-start text-[15px] active:bg-sunken">
                   {s.name}
-                  <span className="text-xs text-muted">{AISLE_LABELS[s.aisle][lang]}</span>
+                  <span className="text-xs text-muted">{AISLE_LABELS[aisleOn(s, kind)][lang]}</span>
                 </button>
               </li>
             ))}
@@ -171,7 +174,7 @@ export function Shopping() {
         <Card as="div" className="mt-4 !p-0">
           {byAisle.map((g, gi) => (
             <section key={g.aisle} aria-label={AISLE_LABELS[g.aisle][lang]} className={cn(gi > 0 && 'border-t border-line')}>
-              <h2 className="px-4 pt-3 pb-0.5 text-xs font-semibold text-muted">{AISLE_LABELS[g.aisle][lang]}</h2>
+              {showAisles && <h2 className="px-4 pt-3 pb-0.5 text-xs font-semibold text-muted">{AISLE_LABELS[g.aisle][lang]}</h2>}
               <ul>
                 {g.items.map((item) => (
                   <li key={item.id}>
@@ -232,7 +235,7 @@ export function Shopping() {
       )}
 
       <Sheet open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.name ?? ''}>
-        {editing && <ItemForm key={editing.id} item={editing} onDone={() => { setEditing(null); refreshAll() }} onDelete={() => { void remove(editing); setEditing(null) }} />}
+        {editing && <ItemForm key={editing.id} item={editing} kind={kind} onDone={() => { setEditing(null); refreshAll() }} onDelete={() => { void remove(editing); setEditing(null) }} />}
       </Sheet>
       <Sheet open={newList} onClose={() => setNewList(false)} title={t('shop.newList')}>
         {newList && (
@@ -264,12 +267,12 @@ export function Shopping() {
   )
 }
 
-function ItemForm({ item, onDone, onDelete }: { item: ShoppingItem; onDone: () => void; onDelete: () => void }) {
+function ItemForm({ item, kind, onDone, onDelete }: { item: ShoppingItem; kind: ListKind; onDone: () => void; onDelete: () => void }) {
   const { t, lang } = useI18n()
   const [name, setName] = useState(item.name)
   const [qty, setQty] = useState(item.qty ?? '')
   const [note, setNote] = useState(item.note ?? '')
-  const [aisle, setAisle] = useState<Aisle>(item.aisle)
+  const [aisle, setAisle] = useState<Aisle>(aisleOn(item, kind))
   const save = async (e: FormEvent) => {
     e.preventDefault()
     await api(`/shopping/items/${item.id}`, { method: 'PATCH', body: { name, qty, note, aisle } })
@@ -280,19 +283,21 @@ function ItemForm({ item, onDone, onDelete }: { item: ShoppingItem; onDone: () =
       <Field label={t('shop.item')} htmlFor="si-name">
         <Input id="si-name" value={name} onChange={(e) => setName(e.target.value)} required />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={cn('grid gap-3', aislesFor(kind).length > 1 && 'grid-cols-2')}>
         <Field label={t('shop.qty')} htmlFor="si-qty">
           <Input id="si-qty" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="2" />
         </Field>
+        {aislesFor(kind).length > 1 && (
         <Field label={t('shop.aisle')} htmlFor="si-aisle">
           <Select id="si-aisle" value={aisle} onChange={(e) => setAisle(e.target.value as Aisle)}>
-            {AISLES.map((a) => (
+            {aislesFor(kind).map((a) => (
               <option key={a} value={a}>
                 {AISLE_LABELS[a][lang]}
               </option>
             ))}
           </Select>
         </Field>
+        )}
       </div>
       <Field label={t('shop.note')} htmlFor="si-note" hint={t('shop.noteHint')}>
         <Input id="si-note" value={note} onChange={(e) => setNote(e.target.value)} />
