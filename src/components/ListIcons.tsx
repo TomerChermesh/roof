@@ -286,3 +286,35 @@ export function HashArt({ size = 26 }: P) {
     </svg>
   )
 }
+
+export function SunriseArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4 19.5h20" stroke={ink} />
+      <path d="M8 19.5a6 6 0 0 1 12 0z" fill="var(--butter)" stroke={ink} />
+      <path d="M14 5.5v3M6.5 9l2 2M21.5 9l-2 2" stroke={ink} />
+      <path d="M8.5 23.5h11" stroke="var(--apricot)" />
+    </svg>
+  )
+}
+
+export function CardArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <rect x="3.5" y="6.5" width="21" height="15" rx="4" fill="var(--lavender)" stroke={ink} />
+      <path d="M3.5 11h21" stroke={ink} />
+      <rect x="7" y="15" width="6" height="2.6" rx="1.3" fill="var(--apricot)" stroke="none" />
+      <path d="M19 4.5a3 3 0 0 1 3 3" stroke={ink} />
+    </svg>
+  )
+}
+
+export function TrendUpArt({ size = 26 }: P) {
+  return (
+    <svg {...base(size)}>
+      <rect x="3.5" y="3.5" width="21" height="21" rx="6.5" fill="var(--apricot-tint)" stroke={ink} />
+      <path d="M8 18l4.5-4.5 3 3L20.5 11" stroke={ink} />
+      <path d="M17 10.5h3.8v3.8" stroke="var(--apricot)" />
+    </svg>
+  )
+}

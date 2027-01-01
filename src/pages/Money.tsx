@@ -14,15 +14,16 @@ import { cn } from '../lib/cn'
 import { useI18n } from '../lib/i18n'
 import { memberById, useMe } from '../lib/me'
 import { monthlyIncomeFor } from './moneyMath'
+import { Subscriptions } from './Subscriptions'
 
-type Tab = 'bills' | 'fixed' | 'income' | 'stats'
+type Tab = 'bills' | 'fixed' | 'income' | 'subs' | 'stats'
 
 export function Money() {
   const { t } = useI18n()
   const loc = useLocation()
   const navigate = useNavigate()
   const tab = (loc.pathname.split('/')[2] ?? '') as Tab
-  if (!['bills', 'fixed', 'income', 'stats'].includes(tab)) return <Navigate to="/money/bills" replace />
+  if (!['bills', 'fixed', 'income', 'subs', 'stats'].includes(tab)) return <Navigate to="/money/bills" replace />
   return (
     <div>
       <PageHeader title={t('money.title')} />
@@ -35,6 +36,7 @@ export function Money() {
           { value: 'bills', label: t('money.bills') },
           { value: 'fixed', label: t('money.fixed') },
           { value: 'income', label: t('money.income') },
+          { value: 'subs', label: t('money.subs') },
           { value: 'stats', label: t('money.stats') },
         ]}
       />
@@ -43,6 +45,7 @@ export function Money() {
         {tab === 'bills' && <Bills />}
         {tab === 'fixed' && <Fixed />}
         {tab === 'income' && <IncomeList />}
+        {tab === 'subs' && <Subscriptions />}
         {tab === 'stats' && <Stats />}
       </div>
     </div>
